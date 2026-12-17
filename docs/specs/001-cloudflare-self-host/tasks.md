@@ -72,6 +72,14 @@
   - test ที่ต้องผ่าน: MCP Inspector กับ URL จริง, Claude เว็บและมือถือเรียก 12 tool ได้, ChatGPT เรียก `garmin_get_day` ได้, เปลี่ยน `SESSION_EPOCH` แล้ว Claude ต้อง login ใหม่
   - เสร็จเมื่อ: บันทึกผลและ CPU time จาก dashboard ลง `qa.md` (L5)
 
+- [ ] 007b: ลด CPU ต่อ request ของ `/mcp` ให้อยู่ใต้เพดาน 10 ms ของ Workers Free  <!-- Risk: auth -->
+  - ที่มา: task 007 วัดจริงได้ `/mcp` median 18 ms, สูงสุด 24 ms (ดู `qa.md` ข้อ 7 และ ADR-002 หัวข้อ "ผล deploy จริง") เจ้าของเลือกแก้ก่อน 008
+  - ครอบ: ตัวชี้วัดข้อ 3 (7 วันบน Free ไม่ล้มเพราะ CPU)
+  - ทำ: profile CPU ด้วย DevTools บน `wrangler dev` (เรียก tool ด้วย fetch จำลองหรือ key จริง) หาส่วนที่กิน CPU มากที่สุดก่อนแก้ ห้ามเดา แล้วแก้ทีละจุด (สมมติฐานที่ต้องพิสูจน์ก่อน: สร้าง MCP server และ schema ของ 12 tool ใหม่ทุก request)
+  - ไฟล์: ขึ้นกับผล profile (คาดว่า `src/worker/app.ts`, `src/server.ts`) ถ้าต้องแตะ `src/tools.ts`, `src/core/` หรือเพิ่ม dependency ให้หยุดถาม
+  - test ที่ต้องผ่าน: test เดิมทั้งหมดผ่านโดยไม่ลดเงื่อนไข (รวม auth gate, epoch และ `.mcpb`), `npm run verify` ผ่าน และถ้าเปลี่ยนการสร้าง server เป็นระดับ isolate ต้องมี test ที่พิสูจน์ว่า key ใหม่ (AC-14) และ time zone ยังมีผลกับ request ถัดไป
+  - เสร็จเมื่อ: หลัง deploy ใหม่ (ต้องได้ "ยืนยัน") `wrangler tail` ของการเรียก tool จริงอย่างน้อย 10 ครั้งมี median < 10 ms และไม่มี `exceededCpu` บันทึกตัวเลขก่อน/หลังลง `qa.md` ถ้าลดไม่ได้ต่ำกว่าเพดาน ให้หยุดรายงานทางเลือก (ย่อ JSON, Workers Paid)
+
 - [ ] 008: คู่มือ deploy สำหรับเพื่อน + เพื่อนทดลอง  <!-- Risk: none -->
   - ครอบ: ตัวชี้วัดข้อ 2, AC-16, AC-18 (ฝั่ง macOS), PDPA (เส้นทางข้อมูล, วิธีลบ)
   - ไฟล์: `README.md` (หัวข้อ "ใช้บนมือถือหรือ ChatGPT (self-host)" ภาษาไทยและอังกฤษ), ปุ่ม Deploy ถ้า Spike ผ่าน
