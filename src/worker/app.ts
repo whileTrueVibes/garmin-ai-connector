@@ -13,12 +13,12 @@ import { GarminClient, type Region } from "../core/client.js";
 import { isValidTimeZone, todayIn } from "../core/dates.js";
 import type { FetchFn } from "../core/token.js";
 import { createServer } from "../server.js";
+import { type LoginEnv, login } from "./login.js";
 
-export interface Env {
+export interface Env extends LoginEnv {
 	OAUTH_KV: KVNamespace;
 	GARMIN_PERSONAL_API_KEY?: string | undefined;
 	GARMIN_USE_CHINA_SERVER?: string | undefined;
-	SESSION_EPOCH?: string | undefined;
 	TIMEZONE?: string | undefined;
 	ALLOWED_HOSTNAME?: string | undefined;
 }
@@ -159,9 +159,15 @@ export function createWorker(deps: WorkerDeps = {}) {
 		},
 	};
 
-	// The sign-in page (/authorize) arrives in task 005; until then nothing else is served.
+	// Everything outside /mcp and the library's own OAuth endpoints: only the sign-in page.
 	const defaultHandler = {
-		fetch: async () => new Response("Not found", { status: 404 }),
+		fetch: async (request: Request, env: Env): Promise<Response> => {
+			const url = new URL(request.url);
+			if (url.pathname !== "/authorize") {
+				return new Response("Not found", { status: 404 });
+			}
+			return login(request, env, getOAuthApi(options(url.origin), env));
+		},
 	};
 
 	function options(origin: string): OAuthProviderOptions<Env> {
@@ -199,7 +205,7 @@ export function createWorker(deps: WorkerDeps = {}) {
 			}
 			return provider.fetch(request, env, ctx);
 		},
-		/** OAuth helpers bound to one origin (sign-in page in task 005, and tests). */
+		/** OAuth helpers bound to one origin (for tests). */
 		oauthApi(origin: string, env: Env): OAuthHelpers {
 			return getOAuthApi(options(origin), env);
 		},

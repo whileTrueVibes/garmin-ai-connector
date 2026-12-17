@@ -56,6 +56,7 @@
     - `clientName` ที่มี `<script>` ต้องถูก escape
     - `console` ไม่ได้รับ password หรือ key
   - เสร็จเมื่อ: test ผ่าน, login ผ่านเบราว์เซอร์บน `wrangler dev` ได้ และ MCP Inspector เรียก `garmin_get_profile` ได้ด้วย key จริงของเจ้าของ (ย้ายมาจาก 004) พร้อมยืนยันว่าอ่าน time zone จากโปรไฟล์ได้ (AC-19)
+  - ผล (ระหว่างทาง): `npm run verify` ผ่าน, test ของหน้า login 17 ตัวผ่านใน workerd (L4); `wrangler dev` ด้วยค่าทดสอบ: รหัสผิด 200 + ข้อความกลาง, รหัสถูก 302 + code → token → `tools/call` ได้, ครั้งที่ 6 ได้ 429, หน้า render ที่ 375/1440 px ไม่มี console error (L4/L5 กับค่าทดสอบ); **ค้าง:** เจ้าของทดสอบ MCP Inspector ด้วย key จริงและยืนยัน time zone จากโปรไฟล์
 
 - [ ] 006: ทบทวน security ของ Worker  <!-- Risk: auth, pii -->
   - ครอบ: AC-10, AC-12 และ "สิ่งที่ต้องไม่เกิดขึ้น" ทั้งหมดใน spec
