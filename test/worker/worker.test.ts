@@ -1,7 +1,12 @@
 import { createExecutionContext } from "cloudflare:test";
 import { env as bindings } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createWorker, type Env, UTC_NOTE } from "../../src/worker/app.js";
+import {
+	createWorker,
+	type Env,
+	UTC_NOTE,
+	warmUp,
+} from "../../src/worker/app.js";
 import * as entry from "../../src/worker.js";
 
 const ORIGIN = "https://garmin.owner.workers.dev";
@@ -479,5 +484,39 @@ describe("time zone lookup is cached per isolate", () => {
 describe("entry module", () => {
 	it("exports only the default handler (workerd rejects other named exports)", () => {
 		expect(Object.keys(entry)).toEqual(["default"]);
+	});
+});
+
+describe("task 007b: warmUp runs the one-time startup work at module load", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("makes no network call and does not throw", () => {
+		const fetchSpy = vi.spyOn(globalThis, "fetch");
+		expect(() => warmUp()).not.toThrow();
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
+	it("leaves later requests using the real key and profile time zone (AC-14, AC-19)", async () => {
+		warmUp();
+		const garmin = fakeGarmin({
+			[PROFILE_PATH]: () => json({ timeZone: "Asia/Bangkok" }),
+			[SUMMARY_PATH]: () => json({ data: [] }),
+		});
+		const worker = createWorker({
+			fetch: garmin.fetch,
+			// 23:30 UTC on 1 Dec = 06:30 on 2 Dec in Bangkok.
+			now: () => new Date("2026-12-01T23:30:00Z"),
+		});
+		const r = await callTool(worker, makeEnv(), "garmin_get_daily_summaries");
+		expect(r.isError).toBe(false);
+		const summary = garmin.calls.filter((c) => c.path === SUMMARY_PATH).at(-1);
+		expect(summary?.url.searchParams.get("endDate")).toBe("2026-12-02");
+		const exchanges = garmin.calls
+			.filter((c) => c.path === TOKEN_PATH)
+			.map((c) => c.auth);
+		expect(exchanges.length).toBeGreaterThan(0);
+		expect(new Set(exchanges)).toEqual(new Set([`ApiKey ${KEY_A}`]));
 	});
 });

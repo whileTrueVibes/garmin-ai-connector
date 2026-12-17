@@ -77,6 +77,21 @@ export function timeZoneFromProfile(
 	return undefined;
 }
 
+/**
+ * One-time startup work, called from the entry module's global scope so the first request
+ * of a new isolate does not pay for it (task 007b profile: first Intl.DateTimeFormat and the
+ * first MCP server + zod schema build were most of that request's CPU).
+ * Makes no network call and reads no secret: the client below is never asked to fetch.
+ */
+export function warmUp(): void {
+	todayIn("Asia/Bangkok");
+	const noFetch: FetchFn = () =>
+		Promise.reject(new Error("warmUp must not call Garmin"));
+	createServer(new GarminClient({ apiKey: "", fetch: noFetch }), () =>
+		todayIn("UTC"),
+	);
+}
+
 function signedOut(origin: string): Response {
 	return new Response(
 		JSON.stringify({
