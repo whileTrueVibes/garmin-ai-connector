@@ -23,8 +23,8 @@
 
 ## สิ่งที่พบระหว่างทดสอบ
 
-1. **Wrangler จด subdomain `workers.dev` ให้บัญชีเอง** เพราะบัญชียังไม่มี (ชื่อ `garmin-ai-connector`) URL จึงมีชื่อซ้ำสองครั้ง เปลี่ยนได้ใน dashboard แต่ URL ของ connector จะเปลี่ยนตาม คู่มือ task 008 ควรบอกเพื่อนให้ตั้ง subdomain ก่อน deploy
-2. **HTTPS ของ subdomain ใหม่ใช้เวลาหลายนาที** หลัง deploy ครั้งแรก TLS handshake ล้มอยู่ช่วงหนึ่ง (DNS ถูกแล้ว) คู่มือ task 008 ควรบอกให้รอ
+1. **Wrangler จด subdomain `workers.dev` ให้บัญชีเอง** เพราะบัญชียังไม่มี (ชื่อ `garmin-ai-connector`) URL จึงมีชื่อซ้ำสองครั้ง เปลี่ยนได้ใน dashboard แต่ URL ของ connector จะเปลี่ยนตาม คู่มือ task 008b ควรบอกเพื่อนให้ตั้ง subdomain ก่อน deploy
+2. **HTTPS ของ subdomain ใหม่ใช้เวลาหลายนาที** หลัง deploy ครั้งแรก TLS handshake ล้มอยู่ช่วงหนึ่ง (DNS ถูกแล้ว) คู่มือ task 008b ควรบอกให้รอ
 3. **KV สร้างอัตโนมัติ** (`garmin-ai-connector-oauth-kv`) และ Wrangler ไม่ได้เขียน id กลับลง `wrangler.jsonc` (deploy แบบไม่ interactive) ไฟล์ใน repo จึงยังใช้กับเพื่อนได้ deploy ครั้งที่สองใช้ KV เดิม (`OAUTH_KV (inherited)`) และ connector ที่ต่อไว้ยังเรียก tool ได้โดยไม่ต้อง login ใหม่ (L4)
 4. **key แรกที่ตั้งเป็น secret ใช้ไม่ได้** Garmin ตอบ 401 ตอนแลก token ทุก tool ทั้ง Claude และ ChatGPT ได้ข้อความ "Garmin rejected the Personal API key" ตาม AC-13 หลังเจ้าของตั้ง key ใหม่ใช้ได้ทันทีโดยไม่ต้อง deploy ใหม่ (AC-14, L5) และยืนยันว่า Garmin ไม่ได้บล็อก request จาก Cloudflare
 5. **บั๊ก: `http://` บน `workers.dev` ได้ 500 (error 1101)** เพราะ `OAuthProvider` ไม่ยอมสร้างด้วย origin `http` ที่ไม่ใช่ loopback ไม่มีข้อมูลหลุด เจ้าของให้แก้ในงานนี้: test 2 ตัวใน `test/worker/worker.test.ts` แดงก่อนแก้ด้วย error ของ library, แก้ `src/worker/app.ts` ให้ `http` ที่ไม่ใช่ loopback ได้ 404 (commit `76acce3`), `npm run verify` ผ่าน 88 test (L4); deploy ใหม่แล้ว curl `http://.../mcp` = 404 (L4)

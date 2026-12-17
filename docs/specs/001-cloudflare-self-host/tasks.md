@@ -1,13 +1,13 @@
 # งานย่อย: 001: Self-host MCP server บน Cloudflare
 
-ลำดับ: ฐาน → Spike → ย้าย SDK → Worker → login → test → deploy → คู่มือ
+ลำดับ: ฐาน → Spike → ย้าย SDK → Worker → login → test → deploy → สคริปต์ setup → คู่มือ
 
 - [x] 001: ตั้งกติกาโปรเจกต์ (`AGENTS.md`)  <!-- Risk: none -->
   - ครอบ: (ฐานของทุก task)
   - ครอบเพิ่ม: AC-17
   - ไฟล์: `AGENTS.md`, `.gitignore` (เพิ่ม `.dev.vars*` ยกเว้น `.dev.vars.example`, `.wrangler/`), `.gitattributes` (`* text=auto eol=lf` เพื่อให้ไฟล์เป็น LF บนทุก OS)
   - เนื้อหา: `report_mode: dev`, คำสั่ง `verify` / `audit` (`npm audit` + OSV), กฎ "ห้าม log key, token หรือข้อมูลสุขภาพ", กฎ "script ใน `package.json` ต้องเป็น Node หรือคำสั่งที่ใช้ได้ทั้ง Windows และ macOS ห้ามใช้ bash ล้วน", ตารางกติกาพร้อมคอลัมน์ "บังคับด้วยอะไร"
-  - test ที่ต้องผ่าน: `npm run verify` ผ่านเหมือนเดิม, `git check-ignore .dev.vars` ต้องคืนผลว่าไฟล์ถูก ignore, และ clone ใหม่ลงโฟลเดอร์ชั่วคราวบนเครื่อง Windows นี้ (`core.autocrlf=true`) แล้ว `npm ci && npm run verify` ต้องผ่าน (ฝั่ง macOS ตรวจใน task 003 และ 008)
+  - test ที่ต้องผ่าน: `npm run verify` ผ่านเหมือนเดิม, `git check-ignore .dev.vars` ต้องคืนผลว่าไฟล์ถูก ignore, และ clone ใหม่ลงโฟลเดอร์ชั่วคราวบนเครื่อง Windows นี้ (`core.autocrlf=true`) แล้ว `npm ci && npm run verify` ต้องผ่าน (ฝั่ง macOS ตรวจใน task 003 และ 008b)
   - เสร็จเมื่อ: มี `AGENTS.md` และ commit แรกของ repo (ตอนนี้ยังไม่มี commit เลย)
 
 - [x] 002: [Spike] Worker โครงเปล่า + OAuth + SDK v2  <!-- Risk: auth, external-api -->
@@ -30,8 +30,8 @@
   - ไฟล์: `package.json`, `src/server.ts`, `src/tools.ts`, `src/stdio.ts`, `test/tools.test.ts`, `test/helpers.ts`
   - test ที่ต้องผ่าน: test เดิมทั้งหมดผ่านโดยไม่ลดเงื่อนไข, `npm run verify` ผ่าน (รวม `mcpb validate` และ `pack`)
   - ครอบเพิ่ม: AC-18
-  - เสร็จเมื่อ: ติดตั้ง `.mcpb` ใหม่ใน Claude Desktop แล้ว `garmin_get_profile` ตอบได้บน **Windows** (เจ้าของกดติดตั้ง, L5) ส่วน **macOS** ให้เพื่อนที่ใช้ Mac ทดสอบในช่วง task 008 และถ้าไม่มี ให้จดเป็น "ยังไม่ได้ตรวจบน macOS"
-  - ผล: Windows ผ่าน (เจ้าของติดตั้ง `.mcpb` ใน Claude Desktop แล้วถามโปรไฟล์ได้, L5, 2026-12-17); macOS ยังไม่ได้ตรวจ รอ task 008
+  - เสร็จเมื่อ: ติดตั้ง `.mcpb` ใหม่ใน Claude Desktop แล้ว `garmin_get_profile` ตอบได้บน **Windows** (เจ้าของกดติดตั้ง, L5) ส่วน **macOS** ให้เพื่อนที่ใช้ Mac ทดสอบในช่วง task 008b และถ้าไม่มี ให้จดเป็น "ยังไม่ได้ตรวจบน macOS"
+  - ผล: Windows ผ่าน (เจ้าของติดตั้ง `.mcpb` ใน Claude Desktop แล้วถามโปรไฟล์ได้, L5, 2026-12-17); macOS ยังไม่ได้ตรวจ รอ task 008b
 
 - [x] 004: Worker entry + เส้นทาง `/mcp` หลัง OAuth  <!-- Risk: auth, external-api -->
   - ครอบ: AC-01, AC-03, AC-10, AC-11, AC-13, AC-14, AC-19, AC-20
@@ -80,14 +80,33 @@
   - ไฟล์: ขึ้นกับผล profile (คาดว่า `src/worker/app.ts`, `src/server.ts`) ถ้าต้องแตะ `src/tools.ts`, `src/core/` หรือเพิ่ม dependency ให้หยุดถาม
   - test ที่ต้องผ่าน: test เดิมทั้งหมดผ่านโดยไม่ลดเงื่อนไข (รวม auth gate, epoch และ `.mcpb`), `npm run verify` ผ่าน และถ้าเปลี่ยนการสร้าง server เป็นระดับ isolate ต้องมี test ที่พิสูจน์ว่า key ใหม่ (AC-14) และ time zone ยังมีผลกับ request ถัดไป
   - เสร็จเมื่อ: หลัง deploy ใหม่ (ต้องได้ "ยืนยัน") `wrangler tail` ของการเรียก tool จริงอย่างน้อย 10 ครั้งมี median < 10 ms และไม่มี `exceededCpu` บันทึกตัวเลขก่อน/หลังลง `qa.md` ถ้าลดไม่ได้ต่ำกว่าเพดาน ให้หยุดรายงานทางเลือก (ย่อ JSON, Workers Paid)
+  - สถานะ (2026-12-17): **พักไว้** เจ้าของให้ทำ 008a ก่อนเพื่อลองใช้ ผล profile แล้ว (L4, workerd ผ่าน DevTools profiler, Garmin ปลอม): สมมติฐานเดิมผิด (`createServer` 0.13 ms), request ซ้ำใน isolate เดิม 1–7 ms แต่ request แรกของ isolate ใหม่ 21–27 ms ซึ่งราว 40% คือการสร้าง `Intl.DateTimeFormat` ครั้งแรก (12–16 ms ไม่ว่าแบบไหน) ที่เหลือคือ MCP SDK + zod รันครั้งแรก; ลองสร้าง `Intl` ใน global scope แล้ว request แรกเหลือ 14–16 ms. แผนที่เสนอรออนุมัติ (แผน A): ทำงานเริ่มต้น (`Intl` + `createServer` ด้วย client หลอก) ใน global scope ของ `src/worker.ts` แล้ว deploy วัดจริง เพราะเอกสาร Cloudflare ไม่ได้ยืนยันว่า CPU ของ global scope ไม่นับรวม request แรก (L2); สคริปต์วัดอยู่ใน scratchpad ของ session นี้ (ไม่ถาวร)
 
-- [ ] 008: คู่มือ deploy สำหรับเพื่อน + เพื่อนทดลอง  <!-- Risk: none -->
+- ~~008: คู่มือ deploy สำหรับเพื่อน + เพื่อนทดลอง~~ แตกเป็น 008a (สคริปต์ setup) และ 008b (คู่มือ + เพื่อนทดลอง) ตามที่เจ้าของอนุมัติ 2026-12-17 ทำ 008a ก่อน เพราะคู่มือ 008b อ้างคำสั่งของสคริปต์ (เจ้าของให้ทำ 008a ก่อน 007b เพื่อลองใช้ 2026-12-17)
+
+- [ ] 008a: สคริปต์ setup ที่ตั้ง secret และ deploy ให้ในคำสั่งเดียว  <!-- Risk: auth -->
+  - ครอบ: ตัวชี้วัดข้อ 2 (ลดขั้นที่เพื่อนต้องพิมพ์เอง), AC-16 (คำสั่งเดียวกันบนทั้งสอง OS)
+  - ไฟล์: `scripts/setup.mjs` (Node ล้วน ไม่ใช้ bash ตามกติกาข้าม OS), `package.json` (script `setup`), test ของสคริปต์ใน `test/`
+  - ทำ (ลำดับในสคริปต์):
+    1. ตรวจ Node.js ≥ 20 และว่า login Cloudflare แล้ว (`wrangler whoami`) ถ้ายังให้บอกให้รัน `npx wrangler login` แล้วหยุด
+    2. ถาม Garmin Personal API key แบบไม่แสดงตัวอักษร แล้วส่งให้ `wrangler secret put GARMIN_PERSONAL_API_KEY` ทาง stdin
+    3. สุ่ม `OWNER_PASSWORD` ด้วย `crypto` (ตัวพิมพ์เล็ก + ตัวเลข 20 ตัว แบ่งกลุ่มละ 4 ด้วยขีด เช่น `k7mq-2xpa-9rtd-h4wn-c8ve` ประมาณ 100 บิต พิมพ์บนมือถือได้ง่าย) แล้วตั้งพร้อม `SESSION_EPOCH` ทาง stdin เหมือนข้อ 2
+    4. แสดงรหัสที่สุ่มได้บนจอครั้งเดียวในบล็อกแยก พร้อมคำเตือน "อย่าก็อปส่วนนี้ให้ใคร" เฉพาะเมื่อ `process.stdout.isTTY` ถ้าไม่ใช่ TTY ให้หยุดก่อนตั้ง `OWNER_PASSWORD` และบอกให้ตั้งเองด้วย `npx wrangler secret put OWNER_PASSWORD`
+    5. `wrangler deploy` แล้วแสดง URL ของ `/mcp` ที่ต้องเอาไปใส่ใน Claude / ChatGPT
+  - ตัดสินแล้ว (ก): สคริปต์สุ่มรหัสและแสดงบนจอครั้งเดียว เจ้าของยกเว้นกติกา "ห้าม print `OWNER_PASSWORD`" ให้เฉพาะกรณีนี้ (2026-12-17 ดูแถวกติกาใน `AGENTS.md`) ขีดคั่นเป็นส่วนหนึ่งของรหัส (เก็บและพิมพ์ตามที่แสดงทุกตัว) และไม่แก้ `src/worker/login.ts` (เจ้าของเลือก 2026-12-17)
+  - เรื่องที่ต้องถามเจ้าของก่อนลงมือ: (ข) ต้อง deploy ก่อนตั้ง secret ไหม (`wrangler secret put` กับ Worker ที่ยังไม่มี) ให้ทดลองบน `wrangler` เวอร์ชันใน lockfile ก่อนเลือก ห้ามเดา
+  - test ที่ต้องผ่าน: (จำลองการเรียก `wrangler`) ค่า secret ไปทาง stdin เท่านั้น ไม่อยู่ใน argv, รหัสที่สุ่มได้ยาวและใช้ตัวอักษรตามที่กำหนด สองครั้งได้ค่าไม่ซ้ำกัน และค่าที่ส่งให้ `wrangler` ตรงกับที่แสดงบนจอทุกตัว (รวมขีด), เมื่อเป็น TTY รหัสออกจอครั้งเดียวเท่านั้น, เมื่อไม่ใช่ TTY รหัสไม่ออกเลยและไม่มีการตั้ง `OWNER_PASSWORD`, Garmin key ไม่ออกจอหรือ `console` เลย, ข้อความ error ทุกข้อไม่มีรหัสหรือ key, ยังไม่ login แล้วหยุดโดยไม่ตั้ง secret, `wrangler` ล้มกลางทางแล้วสคริปต์ออกด้วย exit code ไม่เป็น 0 พร้อมบอกขั้นที่ล้ม และ `npm run verify` ผ่าน
+  - เสร็จเมื่อ: test ผ่าน และเจ้าของรัน `npm run setup` บน Windows กับบัญชีของตัวเองแล้ว login connector ใหม่ด้วยรหัสใหม่จนเรียก tool ได้ (สคริปต์จะเปลี่ยน `OWNER_PASSWORD` และอาจเปลี่ยน `SESSION_EPOCH` ของ server เดิม, deploy ทับต้องได้ "ยืนยัน" ก่อน) ฝั่ง macOS ตรวจโดยเพื่อนใน 008b
+
+- [ ] 008b: คู่มือ deploy สำหรับเพื่อน + เพื่อนทดลอง  <!-- Risk: none -->
+  - ขึ้นกับ: 008a
   - ครอบ: ตัวชี้วัดข้อ 2, AC-16, AC-18 (ฝั่ง macOS), PDPA (เส้นทางข้อมูล, วิธีลบ)
   - ไฟล์: `README.md` (หัวข้อ "ใช้บนมือถือหรือ ChatGPT (self-host)" ภาษาไทยและอังกฤษ), ปุ่ม Deploy ถ้า Spike ผ่าน
   - คู่มือแยกคำสั่ง **Windows (PowerShell)** กับ **macOS (Terminal)** ในขั้นที่ต่างกัน:
     - ติดตั้ง Node.js LTS: `winget` / ตัวติดตั้งจาก nodejs.org
-    - คัดลอก `.dev.vars.example`: `Copy-Item` / `cp`
-    - วิธีแก้เมื่อ PowerShell บล็อก `npx` ("running scripts is disabled"): ใช้ `npx.cmd`
-  - คำสั่งที่เหมือนกันบนทั้งสอง OS (`npm ci`, `npx wrangler login`, `npx wrangler secret put`, `npx wrangler deploy`) เขียนครั้งเดียว
+    - วิธีแก้เมื่อ PowerShell บล็อก `npx` / `npm` ("running scripts is disabled"): ใช้ `npx.cmd` / `npm.cmd`
+    - คัดลอก `.dev.vars.example` (`Copy-Item` / `cp`) เฉพาะส่วนทดลองบนเครื่องด้วย `wrangler dev`
+  - คำสั่งที่เหมือนกันบนทั้งสอง OS (`npm ci`, `npx wrangler login`, `npm run setup` จาก 008a) เขียนครั้งเดียว และมีทางสำรองแบบทำมือ (`npx wrangler secret put`, `npx wrangler deploy`) กรณีสคริปต์ใช้ไม่ได้
+  - ใส่เรื่องที่พบใน 007 (`qa.md` ข้อ 1–2): ตั้ง subdomain `workers.dev` ก่อน deploy และรอ HTTPS หลายนาทีหลัง deploy ครั้งแรก
   - test ที่ต้องผ่าน: เพื่อนคนแรกทำตามคู่มือจนเรียก tool ได้ จับเวลา และจดคำถามที่ถูกถาม และเพื่อนที่ใช้ Mac ติดตั้ง `.mcpb` แล้วเรียก `garmin_get_profile` ได้ (AC-18)
   - เสร็จเมื่อ: แก้คู่มือตามคำถามของเพื่อนคนแรก แล้วเพื่อนคนที่สองทำได้โดยไม่ต้องถาม โดยต้องมีคนใช้ Windows 1 คน และ macOS 1 คน
