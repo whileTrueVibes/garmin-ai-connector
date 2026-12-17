@@ -52,8 +52,8 @@ export function isAllowedHostname(hostname: string, env: Env): boolean {
 
 /**
  * Finds an IANA time zone in the Garmin profile settings.
- * The field name is not documented by Garmin, so this looks for a `timeZone`-like key
- * near the top of the object and accepts it only if `Intl` knows the zone.
+ * Garmin does not document the field; a real key returned a top-level `timeZone` (task 005).
+ * This also looks a little deeper and accepts a value only if `Intl` knows the zone.
  */
 export function timeZoneFromProfile(
 	profile: unknown,

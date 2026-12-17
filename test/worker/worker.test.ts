@@ -378,6 +378,22 @@ describe("AC-19, AC-20: today follows the owner's time zone", () => {
 		expect(r.texts).not.toContain(UTC_NOTE);
 	});
 
+	it("AC-19 reads the top-level timeZone of the real Garmin settings shape", async () => {
+		// Shape confirmed with a real key in task 005 (other fields trimmed).
+		const r = await todayUsed(
+			() =>
+				json({
+					preferredLocale: "en",
+					measurementSystem: "metric",
+					firstDayOfWeek: { dayId: 3, dayName: "monday" },
+					timeZone: "Asia/Bangkok",
+				}),
+			makeEnv({ TIMEZONE: "" }),
+		);
+		expect(r.date).toBe("2026-12-02");
+		expect(r.texts).not.toContain(UTC_NOTE);
+	});
+
 	it("AC-20 profile unreadable → falls back to TIMEZONE", async () => {
 		const r = await todayUsed(
 			() => new Response("", { status: 500 }),

@@ -45,7 +45,7 @@
   - เสร็จเมื่อ: test ผ่าน (การทดสอบ `wrangler dev` + MCP Inspector ด้วย key จริงย้ายไปเป็นเกณฑ์ของ 005 ตามที่เจ้าของอนุมัติ 2026-12-17)
   - ผล: `npm run verify` ผ่าน, Worker test 17 ตัวผ่านใน workerd (L4); `wrangler dev` บนเครื่อง: `/mcp` ไม่มี token ได้ 401 + `resource_metadata`, metadata ใช้ origin ของ request, host อื่นได้ 404 (L4, curl); ชื่อ field time zone ในโปรไฟล์ Garmin ยังไม่ได้ยืนยันกับ key จริง (ทำใน 005)
 
-- [ ] 005: หน้า login + ตรวจรหัส + rate limit  <!-- Risk: auth -->
+- [x] 005: หน้า login + ตรวจรหัส + rate limit  <!-- Risk: auth -->
   - ครอบ: AC-02, AC-04 (ส่วน server), AC-08, AC-09, AC-12
   - ไฟล์: `src/worker/login.ts`, `src/worker.ts`, `wrangler.jsonc` (binding `LOGIN_LIMITER`)
   - test ที่ต้องผ่าน:
@@ -56,7 +56,7 @@
     - `clientName` ที่มี `<script>` ต้องถูก escape
     - `console` ไม่ได้รับ password หรือ key
   - เสร็จเมื่อ: test ผ่าน, login ผ่านเบราว์เซอร์บน `wrangler dev` ได้ และ MCP Inspector เรียก `garmin_get_profile` ได้ด้วย key จริงของเจ้าของ (ย้ายมาจาก 004) พร้อมยืนยันว่าอ่าน time zone จากโปรไฟล์ได้ (AC-19)
-  - ผล (ระหว่างทาง): `npm run verify` ผ่าน, test ของหน้า login 17 ตัวผ่านใน workerd (L4); `wrangler dev` ด้วยค่าทดสอบ: รหัสผิด 200 + ข้อความกลาง, รหัสถูก 302 + code → token → `tools/call` ได้, ครั้งที่ 6 ได้ 429, หน้า render ที่ 375/1440 px ไม่มี console error (L4/L5 กับค่าทดสอบ); **ค้าง:** เจ้าของทดสอบ MCP Inspector ด้วย key จริงและยืนยัน time zone จากโปรไฟล์
+  - ผล: `npm run verify` ผ่าน, test หน้า login 17 ตัว + test `fetch` แบบ Workers 2 ตัว + test รูปแบบโปรไฟล์จริง 1 ตัว (L4); `wrangler dev` ด้วยค่าทดสอบ: รหัสผิด/ถูก/ครั้งที่ 6 = 200/302/429 และหน้า 375/1440 px ไม่มี console error (L4); เจ้าของ login ผ่าน MCP Inspector 2.18.0 ด้วย key จริง เห็น tool 12 ตัว เรียก `garmin_get_profile` และ `garmin_get_daily_summaries` ได้ โปรไฟล์มี `timeZone` ชั้นบนสุด (L5, 2026-12-17); ระหว่างทดสอบเจอและแก้บั๊ก `fetch` "Illegal invocation" ใน `src/core/` (ดู ADR-002)
 
 - [ ] 006: ทบทวน security ของ Worker  <!-- Risk: auth, pii -->
   - ครอบ: AC-10, AC-12 และ "สิ่งที่ต้องไม่เกิดขึ้น" ทั้งหมดใน spec
