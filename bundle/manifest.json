@@ -1,0 +1,97 @@
+{
+	"manifest_version": "0.3",
+	"name": "garmin-ai-connector",
+	"display_name": "Garmin AI Connector (unofficial)",
+	"version": "0.1.0",
+	"description": "Ask Claude about your own Garmin data: sleep, HRV, stress, Body Battery, heart rate, activities, weight and fitness metrics.",
+	"long_description": "Unofficial; not affiliated with or endorsed by Garmin. Read-only access to your own Garmin Connect data through the Garmin Connect Personal API. Runs on your computer with your own Personal API key; the key is sent only to Garmin. Data you ask about is shared with the AI model you are chatting with. Create a key at https://connect.garmin.com/app/settings/personalApiToken.",
+	"author": {
+		"name": "garmin-ai-connector contributors"
+	},
+	"license": "MIT",
+	"keywords": ["garmin", "health", "fitness", "sleep", "running"],
+	"server": {
+		"type": "node",
+		"entry_point": "server/index.cjs",
+		"mcp_config": {
+			"command": "node",
+			"args": ["${__dirname}/server/index.cjs"],
+			"env": {
+				"GARMIN_PERSONAL_API_KEY": "${user_config.api_key}",
+				"GARMIN_USE_CHINA_SERVER": "${user_config.use_china_server}"
+			}
+		}
+	},
+	"tools": [
+		{
+			"name": "garmin_get_day",
+			"description": "Overview of one day: summary, sleep, HRV, activities"
+		},
+		{
+			"name": "garmin_get_daily_summaries",
+			"description": "Daily wellness summaries for a date range"
+		},
+		{
+			"name": "garmin_get_sleep",
+			"description": "Nightly sleep for a date range"
+		},
+		{
+			"name": "garmin_get_hrv",
+			"description": "Overnight HRV summaries for a date range"
+		},
+		{
+			"name": "garmin_get_stress",
+			"description": "Daily stress for a date range"
+		},
+		{
+			"name": "garmin_get_body_battery",
+			"description": "Daily Body Battery reports for a date range"
+		},
+		{
+			"name": "garmin_get_heart_rate",
+			"description": "Heart rate for one day"
+		},
+		{
+			"name": "garmin_search_activities",
+			"description": "Find activities with key stats"
+		},
+		{
+			"name": "garmin_get_activity",
+			"description": "Full detail of one activity"
+		},
+		{
+			"name": "garmin_get_weight",
+			"description": "Weight entries for a date range"
+		},
+		{
+			"name": "garmin_get_fitness_metrics",
+			"description": "VO2 max, Fitness Age and heart rate zones"
+		},
+		{
+			"name": "garmin_get_profile",
+			"description": "Units, time zone and format settings"
+		}
+	],
+	"user_config": {
+		"api_key": {
+			"type": "string",
+			"title": "Garmin Personal API key",
+			"description": "Create one at connect.garmin.com → Settings → Personal API Token. Sent only to Garmin.",
+			"sensitive": true,
+			"required": true
+		},
+		"use_china_server": {
+			"type": "boolean",
+			"title": "Use Garmin China server",
+			"description": "Turn on only if your Garmin account is on garmin.cn.",
+			"default": false,
+			"required": false
+		}
+	},
+	"compatibility": {
+		"platforms": ["darwin", "win32"],
+		"runtimes": {
+			"node": ">=18.0.0"
+		}
+	}
+}

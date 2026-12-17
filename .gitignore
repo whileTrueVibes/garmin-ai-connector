@@ -1,0 +1,10 @@
+node_modules/
+dist/
+bundle/server/
+*.mcpb
+.env
+.env.*
+coverage/
+.dev.vars*
+!.dev.vars.example
+.wrangler/
