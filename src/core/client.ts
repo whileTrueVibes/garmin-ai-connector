@@ -25,7 +25,8 @@ export class GarminClient {
 
 	constructor(opts: GarminClientOptions) {
 		this.baseUrl = BASE_URLS[opts.region ?? "global"];
-		this.fetchFn = opts.fetch ?? fetch;
+		// Not `?? fetch`: Workers throws "Illegal invocation" when fetch is called as a method.
+		this.fetchFn = opts.fetch ?? ((input, init) => fetch(input, init));
 		this.tokens = new TokenManager({
 			baseUrl: this.baseUrl,
 			apiKey: opts.apiKey,

@@ -106,3 +106,19 @@ export function json(body: unknown, status = 200): Response {
 
 export const TOKEN_ROUTE =
 	"/personalapitoken-service/personal-api/personal-api-key/token";
+
+/**
+ * A global `fetch` that, like the Workers runtime, throws "Illegal invocation" when called
+ * as a method of another object (e.g. `this.fetchFn(...)`). Node's fetch does not check this.
+ */
+export function workersStrictFetch(route: (url: URL) => Response): FetchFn {
+	return function strictFetch(this: unknown, input, _init) {
+		if (this !== undefined && this !== globalThis) {
+			throw new TypeError("Illegal invocation");
+		}
+		const url = new URL(
+			input instanceof Request ? input.url : input.toString(),
+		);
+		return Promise.resolve(route(url));
+	} as FetchFn;
+}

@@ -1,7 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GarminError } from "../src/core/errors.js";
 import { jwtExpiryMs, TokenManager } from "../src/core/token.js";
-import { fakeFetch, makeJwt, TEST_KEY, TOKEN_ROUTE } from "./helpers.js";
+import {
+	fakeFetch,
+	makeJwt,
+	TEST_KEY,
+	TOKEN_ROUTE,
+	workersStrictFetch,
+} from "./helpers.js";
 
 const BASE = "https://personal.connectapi.garmin.com";
 const HOUR = 60 * 60 * 1000;
@@ -102,6 +108,22 @@ describe("TokenManager", () => {
 		now += 1;
 		await tm.getToken();
 		expect(calls).toHaveLength(2);
+	});
+});
+
+describe("TokenManager default fetch", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("calls the global fetch as a plain function (Workers rejects method calls)", async () => {
+		const jwt = makeJwt(Date.now() / 1000 + 86_400);
+		vi.stubGlobal(
+			"fetch",
+			workersStrictFetch(() => new Response(jwt)),
+		);
+		const tm = new TokenManager({ baseUrl: BASE, apiKey: TEST_KEY });
+		expect(await tm.getToken()).toBe(jwt);
 	});
 });
 

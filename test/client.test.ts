@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GarminClient } from "../src/core/client.js";
-import { fakeFetch, json, makeJwt, TEST_KEY, TOKEN_ROUTE } from "./helpers.js";
+import {
+	fakeFetch,
+	json,
+	makeJwt,
+	TEST_KEY,
+	TOKEN_ROUTE,
+	workersStrictFetch,
+} from "./helpers.js";
 
 const tokenRoute = () => new Response(makeJwt(Date.now() / 1000 + 86_400));
 
@@ -89,5 +96,22 @@ describe("GarminClient", () => {
 		await expect(client.get("/html")).rejects.toMatchObject({
 			kind: "invalid_response",
 		});
+	});
+});
+
+describe("GarminClient default fetch", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("calls the global fetch as a plain function for sign-in and data (Workers rejects method calls)", async () => {
+		vi.stubGlobal(
+			"fetch",
+			workersStrictFetch((url) =>
+				url.pathname.endsWith("/token") ? tokenRoute() : json({ ok: true }),
+			),
+		);
+		const client = new GarminClient({ apiKey: TEST_KEY });
+		expect(await client.get("/x")).toEqual({ ok: true });
 	});
 });

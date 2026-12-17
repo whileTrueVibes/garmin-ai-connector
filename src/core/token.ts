@@ -30,7 +30,8 @@ export class TokenManager {
 	private readonly now: () => number;
 
 	constructor(private readonly opts: TokenManagerOptions) {
-		this.fetchFn = opts.fetch ?? fetch;
+		// Not `?? fetch`: Workers throws "Illegal invocation" when fetch is called as a method.
+		this.fetchFn = opts.fetch ?? ((input, init) => fetch(input, init));
 		this.now = opts.now ?? Date.now;
 	}
 
