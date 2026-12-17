@@ -63,7 +63,7 @@
   - ทำ: รัน `tstack-security` โหมด build/review แบบ ASVS L2 กับส่วน auth, `npm audit`, OSV และ gitleaks (ถ้ามี) แล้วแก้สิ่งที่พบ
   - test ที่ต้องผ่าน: test สแกนทุกประตู (ไล่ทุก path ที่ไม่ใช่ public ต้องได้ 401) โดยพิสูจน์ก่อนว่า test ล้มจริงเมื่อเพิ่ม route เปล่า
   - เสร็จเมื่อ: ไม่มีข้อค้างระดับสูง
-  - ผล: ไม่มีข้อค้างระดับสูง (รายละเอียดและความเสี่ยงที่เจ้าของยอมรับอยู่ใน ADR-002 หัวข้อ "ผลทบทวน security"); `npm run verify` ผ่าน 86 test; test สแกนทุกประตู 7 method × 39 path พิสูจน์แล้วว่าแดงเมื่อเพิ่ม route เปล่า, test open redirect พิสูจน์แล้วว่าแดงเมื่อ redirect ตาม query (L4); เพิ่ม CSP `default-src 'none'` + `nosniff` และ log เหตุการณ์ login ที่ไม่มีความลับ; หน้า login บน `wrangler dev` ยังแสดงสไตล์ครบ ไม่มี console error (L5, 2026-12-17); `npm audit --omit=dev` 0, OSV 5/5 ไม่พบ, gitleaks ประวัติ git สะอาด (L4); ยังไม่ได้ลบโฟลเดอร์ `spike/` (รอเจ้าของยืนยัน)
+  - ผล: ไม่มีข้อค้างระดับสูง (รายละเอียดและความเสี่ยงที่เจ้าของยอมรับอยู่ใน ADR-002 หัวข้อ "ผลทบทวน security"); `npm run verify` ผ่าน 86 test; test สแกนทุกประตู 7 method × 39 path พิสูจน์แล้วว่าแดงเมื่อเพิ่ม route เปล่า, test open redirect พิสูจน์แล้วว่าแดงเมื่อ redirect ตาม query (L4); เพิ่ม CSP `default-src 'none'` + `nosniff` และ log เหตุการณ์ login ที่ไม่มีความลับ; หน้า login บน `wrangler dev` ยังแสดงสไตล์ครบ ไม่มี console error (L5, 2026-12-17); `npm audit --omit=dev` 0, OSV 5/5 ไม่พบ, gitleaks ประวัติ git สะอาด (L4); ลบโฟลเดอร์ `spike/` แล้ว (เจ้าของยืนยัน 2026-12-17) gitleaks ในโฟลเดอร์ทำงานเหลือแค่ `.wrangler/state` ของ `wrangler dev` ซึ่ง git ignore อยู่
 
 - [ ] 007: Deploy server ของเจ้าของ + เชื่อม Claude และ ChatGPT  <!-- Risk: auth, external-api -->
   - ครอบ: AC-01, AC-04, AC-05, AC-06, AC-07, AC-11
