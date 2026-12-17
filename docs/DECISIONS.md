@@ -42,7 +42,27 @@
 
 ดังนั้น **ย้ายได้ แต่ไม่ใช่แค่ปรับเล็กน้อย** ชั้นที่ใช้ต่อได้คือชั้น MCP และ OAuth ฝั่ง AI ส่วนทางรับข้อมูลจาก Garmin และระบบผู้ใช้ต้องทำใหม่ รอบนี้จะไม่สร้างโครงเผื่อไว้ล่วงหน้า (YAGNI) แต่ props ของ OAuth จะเป็น object ซึ่งเพิ่ม `userId` ได้ภายหลังโดยไม่กระทบโค้ดเดิม
 
-**ผล Spike:** (กรอกหลังทำ task 002)
+**ผล Spike (task 002, 2026-12-17):** ทดลองใน `spike/` (ไม่ commit) ด้วย `@modelcontextprotocol/server@2.5.0`, `@cloudflare/workers-oauth-provider@1.4.2`, `wrangler@4.172.1` และ MCP Inspector 2.18.0 ทุกตัวตรวจ OSV แล้วไม่พบช่องโหว่
+
+| ข้อ  | คำถาม                                                        | ผล                                                                                                                                                                                                                           | หลักฐาน                                                                |
+| --- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 1   | `OAuthProvider` แบบ Worker เดียวใช้กับ `createMcpHandler` ได้ไหม | **ได้** เอกสารระบุว่ายังรองรับเต็มที่ ห่อด้วย `apiHandler.fetch(req, env, ctx)` → `mcp.fetch(req, { authInfo })`                                                                                                                       | L4: สคริปต์ทำ DCR → PKCE → login → token → `tools/call` ผ่าน             |
+| 2   | metadata มี DCR, CIMD, S256, `iss` ไหม                        | **มีครบ**: `registration_endpoint`, `client_id_metadata_document_supported: true`, `code_challenge_methods_supported: ["S256"]` (อย่างเดียว), `authorization_response_iss_parameter_supported: true` และ redirect ส่ง `iss` จริง  | L4: curl metadata + redirect                                          |
+| 3   | MCP Inspector ทำ OAuth จนเรียก `ping` ได้                      | **ได้** Inspector ลงทะเบียนเองผ่าน DCR, login ด้วยรหัส, เรียก `ping` ได้ "pong"                                                                                                                                                     | L4: Inspector 2.18.0 ใน browser บน `wrangler dev`                     |
+| 4   | SDK v2 มี stdio และย้าย `registerTool` อย่างไร                  | **มี** `StdioServerTransport` และ `serveStdio(factory)` ใน `@modelcontextprotocol/server/stdio` v2 ยังรับ `inputSchema` แบบ raw shape tool จริงทั้ง 12 ตัวจาก `src/tools.ts` ลงทะเบียนและทำงานบน v2 ได้โดยไม่แก้โค้ด (ต่างแค่ type/import) | L4 ตอนรัน; typecheck หลังย้ายยังไม่ได้ทำ (task 003)                         |
+| 5   | CPU ต่อ request เทียบเพดาน 10 ms                               | **ยังไม่รู้ค่าจริง** บนเครื่อง: `/mcp` ทั้ง request (รวมตรวจ token) ใช้เวลารวม 3–7 ms, แปลงข้อมูลหัวใจจำลอง 5,760 จุด (~110 KB) ใช้ ~2 ms                                                                                                    | L3: wrangler dev วัดได้แค่เวลารวม ต้องวัด CPU จริงจาก dashboard ใน task 007 |
+| 6   | Rate Limiting binding ใช้บน Free ได้ไหม                        | **ใช้ได้บนเครื่อง** (5 ครั้งต่อ 60 วิ แล้วได้ 429) แต่เอกสารไม่ได้ระบุเรื่อง plan; นับแยกตาม location และเป็นค่าประมาณ                                                                                                                          | L4 local; บน Free ยังไม่ได้ตรวจ (task 007)                               |
+| 7   | ปุ่ม Deploy to Cloudflare ถาม secret ได้ไหม                     | **ได้บางส่วน**: clone repo ไปบัญชี GitHub/GitLab ของผู้ใช้, สร้าง KV ให้เอง, secret อ่านจาก `.dev.vars.example` แต่เอกสารไม่ได้บอกชัดว่าถามค่าระหว่าง setup และ **ไม่ได้ให้แก้ `vars`**                                                           | L2: เอกสาร developers.cloudflare.com/workers/platform/deploy-buttons  |
+| 8   | ทดสอบ Worker ด้วยอะไร                                         | Cloudflare แนะนำ **`@cloudflare/vitest-plugin`** (รัน test ใน workerd + Miniflare KV, import `cloudflare:workers` ได้) แทน `vitest-pool-workers` ตัวเก่า; ต้องขออนุมัติ dependency ใน task 004                                       | L2: เอกสาร testing/vitest-integration                                 |
+
+**สิ่งที่เจอเพิ่มและผลต่อแผน (รออนุมัติจากเจ้าของ):**
+
+- **ตัด `agents` และ `hono` ออกจากแผน**: SDK v2 มี `createMcpHandler` สำหรับ Workers ในตัว และหน้า login ใช้ template string + escape ได้ เหลือ dependency ใหม่แค่ `@modelcontextprotocol/server`, `@cloudflare/workers-oauth-provider`, `wrangler` (dev) และ `@cloudflare/vitest-plugin` (dev)
+- **`OAuthProvider` ต้องรู้ URL สาธารณะของ server ตั้งแต่ตอนสร้าง** (`resourceMetadata.resource`) แต่ละคนมี URL ต่างกัน และปุ่ม Deploy ไม่ให้แก้ `vars` → task 004 ควรสร้าง provider ตอน request แรก จาก origin ของ request หลังตรวจ hostname กับรายการที่อนุญาต (`*.workers.dev` หรือ var `ALLOWED_HOSTNAME`) แทนการให้ผู้ใช้กรอก URL
+- ต้องเปิด compatibility flag `global_fetch_strictly_public` เพื่อรองรับ CIMD (ChatGPT ใช้) ไม่ต้องใช้ `nodejs_compat`
+- library ใส่ `X-Frame-Options: DENY` และ CSP `frame-ancestors 'none'` ให้หน้า consent เอง, ชื่อ client จาก DCR ที่มี `<script>` ถูก escape (ตรวจแล้ว L4)
+- client ปัจจุบัน (Inspector) ใช้โปรโตคอลรุ่น 2025 → SDK ตอบแบบ stateless legacy ได้ (`era=legacy`) ไม่ต้องตั้งค่าเพิ่ม
+- ข้อความ error ของ tool ยังพูดถึง "extension settings" ซึ่งไม่ตรงกับ Worker ต้องปรับข้อความตามรูปแบบใน task 004
 
 ## ADR-001: รูปแบบการแจกจ่าย — "แจกโค้ด ไม่ให้บริการ" แบบ 2 ระดับ
 

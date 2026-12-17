@@ -10,7 +10,7 @@
   - test ที่ต้องผ่าน: `npm run verify` ผ่านเหมือนเดิม, `git check-ignore .dev.vars` ต้องคืนผลว่าไฟล์ถูก ignore, และ clone ใหม่ลงโฟลเดอร์ชั่วคราวบนเครื่อง Windows นี้ (`core.autocrlf=true`) แล้ว `npm ci && npm run verify` ต้องผ่าน (ฝั่ง macOS ตรวจใน task 003 และ 008)
   - เสร็จเมื่อ: มี `AGENTS.md` และ commit แรกของ repo (ตอนนี้ยังไม่มี commit เลย)
 
-- [ ] 002: [Spike] Worker โครงเปล่า + OAuth + SDK v2  <!-- Risk: auth, external-api -->
+- [x] 002: [Spike] Worker โครงเปล่า + OAuth + SDK v2  <!-- Risk: auth, external-api -->
   - ครอบ: AC-01, AC-07 (ส่วน metadata)
   - timebox: 4 ชั่วโมง
   - ทำในโฟลเดอร์ทดลอง `spike/` แล้วลบทิ้ง: Worker ตัวเดียวที่มี `OAuthProvider` + `createMcpHandler` + tool `ping` + หน้า login ที่รับรหัสตายตัว รันด้วย `wrangler dev`
