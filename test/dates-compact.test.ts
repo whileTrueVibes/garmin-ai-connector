@@ -4,9 +4,31 @@ import {
 	addDays,
 	InputError,
 	isValidIsoDate,
+	isValidTimeZone,
 	localToday,
 	resolveRange,
+	todayIn,
 } from "../src/core/dates.js";
+
+describe("AC-19: today in a given time zone", () => {
+	const lateOnDay1Utc = new Date("2026-12-01T23:30:00Z");
+
+	it("23:30 UTC on day 1 is day 2 in Asia/Bangkok", () => {
+		expect(todayIn("Asia/Bangkok", lateOnDay1Utc)).toBe("2026-12-02");
+	});
+
+	it("is still day 1 in UTC and in time zones behind UTC", () => {
+		expect(todayIn("UTC", lateOnDay1Utc)).toBe("2026-12-01");
+		expect(todayIn("America/New_York", lateOnDay1Utc)).toBe("2026-12-01");
+	});
+
+	it("accepts IANA names and rejects anything else", () => {
+		expect(isValidTimeZone("Asia/Bangkok")).toBe(true);
+		expect(isValidTimeZone("UTC")).toBe(true);
+		expect(isValidTimeZone("Mars/Olympus")).toBe(false);
+		expect(isValidTimeZone("")).toBe(false);
+	});
+});
 
 describe("dates", () => {
 	it("validates real calendar dates only", () => {

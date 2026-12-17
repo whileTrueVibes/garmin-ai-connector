@@ -46,6 +46,28 @@ export function localToday(now: Date = new Date()): string {
 	return `${y}-${m}-${d}`;
 }
 
+export function isValidTimeZone(timeZone: string): boolean {
+	if (!timeZone) return false;
+	try {
+		new Intl.DateTimeFormat("en-US", { timeZone });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Today's date (YYYY-MM-DD) in an IANA time zone, for runtimes whose clock is UTC (Workers). */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
+	const parts = new Intl.DateTimeFormat("en-US", {
+		timeZone,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).formatToParts(now);
+	const part = (type: string) => parts.find((p) => p.type === type)?.value;
+	return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
 export interface DateRange {
 	start: string;
 	end: string;

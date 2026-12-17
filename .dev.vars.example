@@ -1,0 +1,14 @@
+# Copy to .dev.vars for `npx wrangler dev`. .dev.vars is git-ignored: never commit real values.
+# In production set each one with `npx wrangler secret put <NAME>` instead.
+
+# Garmin Connect Personal API key: https://connect.garmin.com/app/settings/personalApiToken
+GARMIN_PERSONAL_API_KEY=
+
+# Password for the sign-in page, at least 16 characters.
+OWNER_PASSWORD=
+
+# Any value. Change it to sign every connected AI app out at once.
+SESSION_EPOCH=1
+
+# Optional: "true" to use Garmin's China server.
+# GARMIN_USE_CHINA_SERVER=true

@@ -33,7 +33,7 @@
   - เสร็จเมื่อ: ติดตั้ง `.mcpb` ใหม่ใน Claude Desktop แล้ว `garmin_get_profile` ตอบได้บน **Windows** (เจ้าของกดติดตั้ง, L5) ส่วน **macOS** ให้เพื่อนที่ใช้ Mac ทดสอบในช่วง task 008 และถ้าไม่มี ให้จดเป็น "ยังไม่ได้ตรวจบน macOS"
   - ผล: Windows ผ่าน (เจ้าของติดตั้ง `.mcpb` ใน Claude Desktop แล้วถามโปรไฟล์ได้, L5, 2026-12-17); macOS ยังไม่ได้ตรวจ รอ task 008
 
-- [ ] 004: Worker entry + เส้นทาง `/mcp` หลัง OAuth  <!-- Risk: auth, external-api -->
+- [x] 004: Worker entry + เส้นทาง `/mcp` หลัง OAuth  <!-- Risk: auth, external-api -->
   - ครอบ: AC-01, AC-03, AC-10, AC-11, AC-13, AC-14, AC-19, AC-20
   - ไฟล์: `src/worker.ts`, `wrangler.jsonc`, `.dev.vars.example`, `tsconfig.json` (ถ้าต้องเพิ่ม types ของ Workers), `scripts/build.mjs` (ถ้าต้องแยก build), `src/core/dates.ts` (ฟังก์ชันคำนวณวันนี้ตาม time zone ที่ระบุ)
   - รายละเอียด:
@@ -42,7 +42,8 @@
     - ตรวจ `props.epoch === env.SESSION_EPOCH` ก่อนเรียก handler
     - ตั้ง `allowedHostnames` เป็นค่าเริ่มต้น `workers.dev`
   - test ที่ต้องผ่าน: `/mcp` ไม่มี token, token ปลอม, token หมดอายุ และ epoch ไม่ตรง ต้องได้ 401 และไม่มี fetch ไป Garmin, token ถูกต้องต้องเรียก tool ได้ (ใช้ fetch จำลอง), เวลา 23:30 UTC ของวันที่ 1 กับโปรไฟล์ `Asia/Bangkok` ต้องได้ "วันนี้" = วันที่ 2, และเมื่อโปรไฟล์ล้มเหลวต้อง fallback ไป `TIMEZONE` แล้วไป UTC ตามลำดับ
-  - เสร็จเมื่อ: test ผ่าน และ `wrangler dev` + MCP Inspector เรียก `garmin_get_profile` ได้ด้วย key จริงของเจ้าของ
+  - เสร็จเมื่อ: test ผ่าน (การทดสอบ `wrangler dev` + MCP Inspector ด้วย key จริงย้ายไปเป็นเกณฑ์ของ 005 ตามที่เจ้าของอนุมัติ 2026-12-17)
+  - ผล: `npm run verify` ผ่าน, Worker test 17 ตัวผ่านใน workerd (L4); `wrangler dev` บนเครื่อง: `/mcp` ไม่มี token ได้ 401 + `resource_metadata`, metadata ใช้ origin ของ request, host อื่นได้ 404 (L4, curl); ชื่อ field time zone ในโปรไฟล์ Garmin ยังไม่ได้ยืนยันกับ key จริง (ทำใน 005)
 
 - [ ] 005: หน้า login + ตรวจรหัส + rate limit  <!-- Risk: auth -->
   - ครอบ: AC-02, AC-04 (ส่วน server), AC-08, AC-09, AC-12
@@ -54,7 +55,7 @@
     - ผิดครั้งที่ 6 ใน 60 วินาที → 429
     - `clientName` ที่มี `<script>` ต้องถูก escape
     - `console` ไม่ได้รับ password หรือ key
-  - เสร็จเมื่อ: test ผ่าน และ login ผ่านเบราว์เซอร์บน `wrangler dev` ได้
+  - เสร็จเมื่อ: test ผ่าน, login ผ่านเบราว์เซอร์บน `wrangler dev` ได้ และ MCP Inspector เรียก `garmin_get_profile` ได้ด้วย key จริงของเจ้าของ (ย้ายมาจาก 004) พร้อมยืนยันว่าอ่าน time zone จากโปรไฟล์ได้ (AC-19)
 
 - [ ] 006: ทบทวน security ของ Worker  <!-- Risk: auth, pii -->
   - ครอบ: AC-10, AC-12 และ "สิ่งที่ต้องไม่เกิดขึ้น" ทั้งหมดใน spec

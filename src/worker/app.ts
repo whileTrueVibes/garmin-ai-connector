@@ -1,0 +1,207 @@
+// The Worker: OAuth 2.1 (workers-oauth-provider) in front of the same MCP tools as the .mcpb.
+import {
+	getOAuthApi,
+	type OAuthHelpers,
+	OAuthProvider,
+	type OAuthProviderOptions,
+} from "@cloudflare/workers-oauth-provider";
+import {
+	createMcpHandler,
+	localhostAllowedHostnames,
+} from "@modelcontextprotocol/server";
+import { GarminClient, type Region } from "../core/client.js";
+import { isValidTimeZone, todayIn } from "../core/dates.js";
+import type { FetchFn } from "../core/token.js";
+import { createServer } from "../server.js";
+
+export interface Env {
+	OAUTH_KV: KVNamespace;
+	GARMIN_PERSONAL_API_KEY?: string | undefined;
+	GARMIN_USE_CHINA_SERVER?: string | undefined;
+	SESSION_EPOCH?: string | undefined;
+	TIMEZONE?: string | undefined;
+	ALLOWED_HOSTNAME?: string | undefined;
+}
+
+/** Saved in every grant at sign-in and checked on every /mcp request (AC-11). */
+export interface GrantProps {
+	epoch: string;
+}
+
+export interface WorkerDeps {
+	/** Outbound fetch to Garmin (tests pass a fake). */
+	fetch?: FetchFn;
+	now?: () => Date;
+}
+
+const PROFILE_PATH = "/userprofile-service/userprofile/settings";
+/** After a failed profile lookup, wait this long before asking Garmin again. */
+const TIME_ZONE_RETRY_MS = 5 * 60 * 1000;
+
+export const UTC_NOTE =
+	"Note: \"today\" is computed in UTC because the time zone could not be read from the Garmin profile and the server's TIMEZONE setting is empty. Use explicit dates if the user's local day differs.";
+
+/** Requests on any other host get 404: the OAuth metadata is built from the request's origin. */
+export function isAllowedHostname(hostname: string, env: Env): boolean {
+	return (
+		hostname.endsWith(".workers.dev") ||
+		(!!env.ALLOWED_HOSTNAME && hostname === env.ALLOWED_HOSTNAME) ||
+		localhostAllowedHostnames().includes(hostname)
+	);
+}
+
+/**
+ * Finds an IANA time zone in the Garmin profile settings.
+ * The field name is not documented by Garmin, so this looks for a `timeZone`-like key
+ * near the top of the object and accepts it only if `Intl` knows the zone.
+ */
+export function timeZoneFromProfile(
+	profile: unknown,
+	depth = 0,
+): string | undefined {
+	if (!profile || typeof profile !== "object" || depth > 2) return undefined;
+	const entries = Object.entries(profile);
+	for (const [key, value] of entries) {
+		if (
+			/^time_?zone$/i.test(key) &&
+			typeof value === "string" &&
+			isValidTimeZone(value)
+		) {
+			return value;
+		}
+	}
+	for (const [, value] of entries) {
+		const found = timeZoneFromProfile(value, depth + 1);
+		if (found) return found;
+	}
+	return undefined;
+}
+
+function signedOut(origin: string): Response {
+	return new Response(
+		JSON.stringify({
+			error: "invalid_token",
+			error_description: "This connection was signed out. Connect again.",
+		}),
+		{
+			status: 401,
+			headers: {
+				"Content-Type": "application/json",
+				"WWW-Authenticate": `Bearer realm="OAuth", error="invalid_token", error_description="This connection was signed out", resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
+			},
+		},
+	);
+}
+
+export function createWorker(deps: WorkerDeps = {}) {
+	const now = deps.now ?? (() => new Date());
+	// Isolate-level caches: rebuilt when the secret they depend on changes (AC-14).
+	let garmin: { key: string; region: Region; client: GarminClient } | undefined;
+	let zone: { key: string; tz?: string; retryAt: number } | undefined;
+	const providers = new Map<string, OAuthProvider<Env>>();
+
+	function garminClient(env: Env): GarminClient {
+		const key = env.GARMIN_PERSONAL_API_KEY ?? "";
+		const region: Region =
+			env.GARMIN_USE_CHINA_SERVER === "true" ? "china" : "global";
+		if (!garmin || garmin.key !== key || garmin.region !== region) {
+			const client = new GarminClient({
+				apiKey: key,
+				region,
+				...(deps.fetch ? { fetch: deps.fetch } : {}),
+			});
+			garmin = { key, region, client };
+		}
+		return garmin.client;
+	}
+
+	async function profileTimeZone(
+		client: GarminClient,
+		key: string,
+	): Promise<string | undefined> {
+		if (zone?.key === key && (zone.tz || now().getTime() < zone.retryAt)) {
+			return zone.tz;
+		}
+		let tz: string | undefined;
+		try {
+			tz = timeZoneFromProfile(await client.get(PROFILE_PATH));
+		} catch {
+			// Missing or rejected key, Garmin down: fall back below; the tool reports the real error.
+			tz = undefined;
+		}
+		zone = { key, tz, retryAt: now().getTime() + TIME_ZONE_RETRY_MS };
+		return tz;
+	}
+
+	const apiHandler = {
+		async fetch(
+			request: Request,
+			env: Env,
+			ctx: ExecutionContext,
+		): Promise<Response> {
+			// The provider has already verified the token, its expiry and its resource.
+			const props = (ctx as { props?: Partial<GrantProps> }).props;
+			if (!env.SESSION_EPOCH || props?.epoch !== env.SESSION_EPOCH) {
+				return signedOut(new URL(request.url).origin);
+			}
+
+			const client = garminClient(env);
+			const configured = env.TIMEZONE ?? "";
+			const tz =
+				(await profileTimeZone(client, env.GARMIN_PERSONAL_API_KEY ?? "")) ??
+				(isValidTimeZone(configured) ? configured : undefined);
+			const today = () => todayIn(tz ?? "UTC", now());
+			const note = tz ? undefined : () => UTC_NOTE;
+
+			return createMcpHandler(() => createServer(client, today, note)).fetch(
+				request,
+			);
+		},
+	};
+
+	// The sign-in page (/authorize) arrives in task 005; until then nothing else is served.
+	const defaultHandler = {
+		fetch: async () => new Response("Not found", { status: 404 }),
+	};
+
+	function options(origin: string): OAuthProviderOptions<Env> {
+		return {
+			resourceMetadata: {
+				resource: `${origin}/mcp`,
+				authorization_servers: [origin],
+			},
+			apiRoute: "/mcp",
+			apiHandler,
+			defaultHandler,
+			authorizeEndpoint: "/authorize",
+			tokenEndpoint: "/token",
+			clientRegistrationEndpoint: "/register",
+			clientIdMetadataDocumentEnabled: true,
+			scopesSupported: ["mcp"],
+		};
+	}
+
+	return {
+		fetch(
+			request: Request,
+			env: Env,
+			ctx: ExecutionContext,
+		): Promise<Response> {
+			const url = new URL(request.url);
+			if (!isAllowedHostname(url.hostname, env)) {
+				return Promise.resolve(new Response("Not found", { status: 404 }));
+			}
+			// OAuthProvider needs the public URL when it is built, and each deployment has its own.
+			let provider = providers.get(url.origin);
+			if (!provider) {
+				provider = new OAuthProvider(options(url.origin));
+				providers.set(url.origin, provider);
+			}
+			return provider.fetch(request, env, ctx);
+		},
+		/** OAuth helpers bound to one origin (sign-in page in task 005, and tests). */
+		oauthApi(origin: string, env: Env): OAuthHelpers {
+			return getOAuthApi(options(origin), env);
+		},
+	};
+}

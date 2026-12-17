@@ -28,12 +28,12 @@ MCP server ที่ให้ AI (Claude, ChatGPT ฯลฯ) อ่านข้�
 | `npm run verify`   | typecheck + lint + test + build + `mcpb validate` + pack ต้องผ่านก่อนบอกว่างานเสร็จทุกครั้ง                                 |
 | `npm run lint:fix` | ให้ Biome จัดรูปแบบไฟล์ (รวม `.md`)                                                                                     |
 | `npm audit` + OSV  | ตรวจช่องโหว่ dependency; ก่อนเพิ่มแพ็กเกจใหม่ให้รัน `scripts/check-package.mjs <name>@<version>` ของ skill `tstack-security` |
-| e2e                | ยังไม่มี ใช้ MCP Inspector ทดสอบด้วยมือ (task 004)                                                                        |
+| e2e                | ยังไม่มี ใช้ `npm run dev:worker` + MCP Inspector ทดสอบด้วยมือ (task 005)                                                 |
 | db:migrate         | ไม่มี (โปรเจกต์ไม่มีฐานข้อมูล)                                                                                             |
 
 ## helper ตรวจสิทธิ์
 
-ยังไม่มี จะเพิ่มใน task 004–005: `OAuthProvider` ห่อ `/mcp` ทั้งหมด และตรวจ `props.epoch === env.SESSION_EPOCH` ก่อนเรียก tool (ดู `docs/specs/001-cloudflare-self-host/plan.md`)
+`src/worker/app.ts`: `OAuthProvider` ห่อ `/mcp` ทั้งหมด (ตรวจ token, หมดอายุ, resource) และ `apiHandler` ตรวจ `props.epoch === env.SESSION_EPOCH` ก่อนเรียก tool ทุกครั้ง หน้า login จะเพิ่มใน task 005
 
 ## กติกาเด็ดขาด
 
@@ -100,6 +100,7 @@ MCP server ที่ให้ AI (Claude, ChatGPT ฯลฯ) อ่านข้�
 - `src/core/`: ใช้ร่วมกันทุกรูปแบบ (`token.ts` แลก/ต่ออายุ token, `client.ts` เรียก Garmin)
 - `src/tools.ts`: 12 tool ของ MCP, `src/server.ts`: สร้าง MCP server
 - `src/stdio.ts`: จุดเริ่มของ `.mcpb` (อ่าน key จาก env)
+- `src/worker.ts`: จุดเริ่มของ Worker (export แค่ `default`), `src/worker/app.ts`: OAuth + `/mcp` + time zone, `wrangler.jsonc`: config ของ Worker
 - `bundle/manifest.json`: manifest ของ `.mcpb` (รองรับ `darwin`, `win32`)
 - `scripts/build.mjs`: build ด้วย esbuild และตรวจเลขเวอร์ชันให้ตรงกัน
 - `test/`: test ของ Vitest

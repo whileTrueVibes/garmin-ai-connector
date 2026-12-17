@@ -64,6 +64,19 @@
 - client ปัจจุบัน (Inspector) ใช้โปรโตคอลรุ่น 2025 → SDK ตอบแบบ stateless legacy ได้ (`era=legacy`) ไม่ต้องตั้งค่าเพิ่ม
 - ข้อความ error ของ tool ยังพูดถึง "extension settings" ซึ่งไม่ตรงกับ Worker ต้องปรับข้อความตามรูปแบบใน task 004
 
+**การตัดสินใจระหว่าง task 004 (เจ้าของเลือก 2026-12-17):**
+
+| เรื่อง                                                 | ทางที่เลือก                                                                                               | เหตุผล                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| เกณฑ์ "เสร็จ" ของ 004 ที่ให้ใช้ MCP Inspector + key จริง    | ย้ายไปเป็นเกณฑ์ของ task 005                                                                               | Inspector ต้องผ่านหน้า login ซึ่งทำใน 005; 004 พิสูจน์ด้วย test ที่ได้ token จริงจาก library (L4) แทน                                                        |
+| AC-20 "บอกในผลลัพธ์ว่าใช้ UTC"                           | เพิ่ม `todayNote` ใน `ToolContext` (`src/tools.ts`) ต่อข้อความ 1 บล็อกท้ายผลลัพธ์ของทุก tool เมื่อใช้ UTC          | ตรงตาม AC; `.mcpb` ไม่ส่ง note จึงไม่เปลี่ยน                                                                                                          |
+| ข้อความ error เรื่อง key ที่ยังเขียนว่า "extension settings" | ใช้ข้อความเดิมของ `.mcpb` ไปก่อน แล้วค่อยปรับตอนทำคู่มือ (task 008)                                              | ตรงกับ AC-03 / AC-13 ตามตัวอักษร และไม่ต้องแก้ `src/core/`                                                                                            |
+| ชื่อ field time zone ในโปรไฟล์ Garmin                   | หา key ชื่อ `timeZone` / `time_zone` ในโปรไฟล์ลึกไม่เกิน 2 ชั้น และรับเฉพาะค่าที่ `Intl` รู้จัก                       | Garmin ไม่ได้ระบุชื่อ field ไว้ในเอกสารหรือใน repo Python ทางการ (L1) **ต้องยืนยันกับ key จริงใน task 005** ถ้าไม่เจอ ระบบจะใช้ `TIMEZONE` หรือ UTC พร้อมหมายเหตุ |
+| `SESSION_EPOCH` ไม่ได้ตั้ง                               | `/mcp` ตอบ 401 ทุกครั้ง (ปิดไว้ก่อน)                                                                         | ไม่มีค่าสำรองในโค้ดสำหรับความลับ                                                                                                                      |
+| hostname ที่อนุญาต                                      | `*.workers.dev`, var `ALLOWED_HOSTNAME`, และ localhost (สำหรับ `wrangler dev`) host อื่นได้ 404            | `OAuthProvider` ไม่มี option นี้ และ `validateHostHeader` ของ SDK รับเฉพาะชื่อตรงตัว จึงเขียนเช็คเองใน `src/worker/app.ts`                                 |
+| โครงไฟล์ Worker                                       | `src/worker.ts` export แค่ `default` ส่วนโค้ดอยู่ใน `src/worker/app.ts`                                     | workerd ถือทุก named export ของ main module เป็น entrypoint และไม่ยอมรับค่าที่ไม่ใช่ handler (เจอตอนรัน `wrangler dev`) มี test กันไว้                        |
+| types ของ Workers                                    | สร้างด้วย `wrangler types --include-env=false` ตอน `typecheck` (ไม่ commit) และแยก `tsconfig.worker.json` | ไม่ต้องเพิ่ม dependency `@cloudflare/workers-types` และ types ของ Workers ชนกับ `@types/node`                                                        |
+
 ## ADR-001: รูปแบบการแจกจ่าย — "แจกโค้ด ไม่ให้บริการ" แบบ 2 ระดับ
 
 - **สถานะ:** Accepted

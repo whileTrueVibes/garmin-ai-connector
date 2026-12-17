@@ -9,6 +9,8 @@ export interface ToolContext {
 	client: GarminClient;
 	/** Today's date (YYYY-MM-DD) in the user's time zone. */
 	today: () => string;
+	/** Text appended to every tool result, e.g. when "today" had to fall back to UTC. */
+	todayNote?: (() => string | undefined) | undefined;
 }
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: true } as const;
@@ -39,12 +41,20 @@ function fail(err: unknown): CallToolResult {
 	return { content: [{ type: "text", text: message }], isError: true };
 }
 
-async function run(fn: () => Promise<CallToolResult>): Promise<CallToolResult> {
+async function runTool(
+	fn: () => Promise<CallToolResult>,
+	note: ToolContext["todayNote"],
+): Promise<CallToolResult> {
+	let result: CallToolResult;
 	try {
-		return await fn();
+		result = await fn();
 	} catch (err) {
-		return fail(err);
+		result = fail(err);
 	}
+	const text = note?.();
+	return text
+		? { ...result, content: [...result.content, { type: "text", text }] }
+		: result;
 }
 
 /**
@@ -119,6 +129,7 @@ function asArray(v: unknown): unknown[] {
 
 export function registerTools(server: McpServer, ctx: ToolContext): void {
 	const { client } = ctx;
+	const run = (fn: () => Promise<CallToolResult>) => runTool(fn, ctx.todayNote);
 
 	server.registerTool(
 		"garmin_get_day",

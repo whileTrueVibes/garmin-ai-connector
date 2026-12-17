@@ -153,3 +153,37 @@ describe("tools", () => {
 		expect(JSON.parse(r.text)).toHaveProperty("no_data");
 	});
 });
+
+describe("AC-20: tells the model when today is computed in UTC", () => {
+	const NOTE = "Note: dates default to UTC.";
+
+	async function texts(todayNote?: () => string | undefined) {
+		const { fetch } = fakeFetch({
+			[TOKEN_ROUTE]: () => new Response(makeJwt(Date.now() / 1000 + 86_400)),
+			"/userprofile-service/userprofile/settings": () => json({ a: 1 }),
+		});
+		const server = createServer(
+			new GarminClient({ apiKey: TEST_KEY, fetch }),
+			() => TODAY,
+			todayNote,
+		);
+		const client = await connectRpcClient(server);
+		const r = await client.callTool({
+			name: "garmin_get_profile",
+			arguments: {},
+		});
+		return (r.content as { type: string; text: string }[]).map((c) => c.text);
+	}
+
+	it("appends the note as a second text block when one is given", async () => {
+		const out = await texts(() => NOTE);
+		expect(out).toHaveLength(2);
+		expect(JSON.parse(out[0] as string)).toEqual({ a: 1 });
+		expect(out[1]).toBe(NOTE);
+	});
+
+	it("adds nothing when there is no note (the .mcpb case)", async () => {
+		expect(await texts()).toHaveLength(1);
+		expect(await texts(() => undefined)).toHaveLength(1);
+	});
+});

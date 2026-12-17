@@ -14,11 +14,12 @@ Start with garmin_get_day for a single day, and garmin_get_profile to learn the 
 export function createServer(
 	client: GarminClient,
 	today: () => string = () => localToday(),
+	todayNote?: () => string | undefined,
 ): McpServer {
 	const server = new McpServer(
 		{ name: SERVER_NAME, version: SERVER_VERSION },
 		{ instructions: INSTRUCTIONS },
 	);
-	registerTools(server, { client, today });
+	registerTools(server, { client, today, todayNote });
 	return server;
 }

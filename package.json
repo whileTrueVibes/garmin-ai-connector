@@ -9,7 +9,8 @@
 		"node": ">=20"
 	},
 	"scripts": {
-		"typecheck": "tsc --noEmit",
+		"typecheck": "wrangler types --include-env=false && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+		"dev:worker": "wrangler dev",
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
 		"test": "vitest run",
@@ -18,15 +19,18 @@
 		"verify": "npm run typecheck && npm run lint && npm run test && npm run pack:mcpb"
 	},
 	"dependencies": {
+		"@cloudflare/workers-oauth-provider": "1.4.2",
 		"@modelcontextprotocol/server": "2.5.0",
 		"zod": "4.6.7"
 	},
 	"devDependencies": {
 		"@anthropic-ai/mcpb": "2.1.2",
 		"@biomejs/biome": "2.6.11",
+		"@cloudflare/vitest-plugin": "1.11.3",
 		"@types/node": "26.6.12",
 		"esbuild": "0.28.2",
 		"typescript": "7.0.2",
-		"vitest": "5.1.2"
+		"vitest": "5.1.2",
+		"wrangler": "4.172.1"
 	}
 }
