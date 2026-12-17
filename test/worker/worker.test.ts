@@ -298,6 +298,34 @@ describe("allowed hostnames", () => {
 		expect(res.status).toBe(404);
 	});
 
+	it("plain http on a public host → 404, not a crash (OAuthProvider refuses non-loopback http)", async () => {
+		const worker = createWorker({ fetch: fakeGarmin().fetch });
+		for (const url of [
+			"http://garmin.example.workers.dev/mcp",
+			"http://garmin.example.workers.dev/.well-known/oauth-authorization-server",
+			"http://garmin.example.com/authorize",
+		]) {
+			const res = await send(
+				worker,
+				makeEnv({ ALLOWED_HOSTNAME: "garmin.example.com" }),
+				new Request(url, { method: "POST" }),
+			);
+			expect(res.status, url).toBe(404);
+		}
+	});
+
+	it("plain http on localhost still works for wrangler dev", async () => {
+		const worker = createWorker({ fetch: fakeGarmin().fetch });
+		const res = await send(
+			worker,
+			makeEnv(),
+			new Request(
+				"http://localhost:8787/.well-known/oauth-protected-resource/mcp",
+			),
+		);
+		expect(res.status).toBe(200);
+	});
+
 	it("ALLOWED_HOSTNAME adds a custom domain, and metadata names that domain", async () => {
 		const worker = createWorker({ fetch: fakeGarmin().fetch });
 		const res = await send(

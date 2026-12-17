@@ -194,7 +194,11 @@ export function createWorker(deps: WorkerDeps = {}) {
 			ctx: ExecutionContext,
 		): Promise<Response> {
 			const url = new URL(request.url);
-			if (!isAllowedHostname(url.hostname, env)) {
+			// OAuthProvider refuses a plain-http origin unless it is loopback (wrangler dev).
+			const insecure =
+				url.protocol !== "https:" &&
+				!localhostAllowedHostnames().includes(url.hostname);
+			if (insecure || !isAllowedHostname(url.hostname, env)) {
 				return Promise.resolve(new Response("Not found", { status: 404 }));
 			}
 			// OAuthProvider needs the public URL when it is built, and each deployment has its own.
