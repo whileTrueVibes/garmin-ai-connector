@@ -49,10 +49,11 @@ export async function setup(deps) {
 	}
 
 	try {
-		const major = Number(deps.nodeVersion.split(".")[0]);
-		if (!(major >= 20)) {
+		// wrangler 4.x requires Node.js >= 22.12 (engines in its package.json).
+		const [major, minor] = deps.nodeVersion.split(".").map(Number);
+		if (!(major > 22 || (major === 22 && minor >= 12))) {
 			throw new StepError(
-				`ต้องใช้ Node.js 20 ขึ้นไป (ตอนนี้ ${deps.nodeVersion}) ติดตั้งรุ่น LTS จาก nodejs.org แล้วรันใหม่`,
+				`ต้องใช้ Node.js 22.12 ขึ้นไป (ตอนนี้ ${deps.nodeVersion}) ติดตั้งรุ่น LTS จาก nodejs.org แล้วรันใหม่`,
 			);
 		}
 

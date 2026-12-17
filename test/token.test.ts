@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GarminError } from "../src/core/errors.js";
+import { GarminError, keyRejectedError } from "../src/core/errors.js";
 import { jwtExpiryMs, TokenManager } from "../src/core/token.js";
 import {
 	fakeFetch,
@@ -134,5 +134,15 @@ describe("jwtExpiryMs", () => {
 	it("returns undefined for malformed tokens", () => {
 		expect(jwtExpiryMs("abc")).toBeUndefined();
 		expect(jwtExpiryMs("a.%%%.c")).toBeUndefined();
+	});
+});
+
+describe("key error messages", () => {
+	it("AC-13: a rejected key message says where to update the key for .mcpb and self-host", () => {
+		const { message } = keyRejectedError(401);
+		expect(message).toMatch(/extension settings \(Claude Desktop\)/);
+		expect(message).toMatch(
+			/GARMIN_PERSONAL_API_KEY secret \(self-hosted server\)/,
+		);
 	});
 });

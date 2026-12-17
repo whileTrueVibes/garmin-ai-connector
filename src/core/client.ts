@@ -80,7 +80,7 @@ export class GarminClient {
 			});
 		} catch {
 			throw new GarminError(
-				"Could not reach Garmin. Check your internet connection and try again.",
+				"Could not reach Garmin. Try again in a few minutes; if it keeps failing, check the network connection.",
 				"network",
 			);
 		}

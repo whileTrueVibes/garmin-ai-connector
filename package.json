@@ -6,7 +6,7 @@
 	"private": true,
 	"type": "module",
 	"engines": {
-		"node": ">=20"
+		"node": ">=22.12"
 	},
 	"scripts": {
 		"typecheck": "wrangler types --include-env=false && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
