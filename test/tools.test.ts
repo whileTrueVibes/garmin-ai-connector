@@ -1,9 +1,14 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 import { GarminClient } from "../src/core/client.js";
 import { createServer } from "../src/server.js";
-import { fakeFetch, json, makeJwt, TEST_KEY, TOKEN_ROUTE } from "./helpers.js";
+import {
+	connectRpcClient,
+	fakeFetch,
+	json,
+	makeJwt,
+	TEST_KEY,
+	TOKEN_ROUTE,
+} from "./helpers.js";
 
 const TODAY = "2026-12-16";
 
@@ -16,9 +21,7 @@ async function connect(
 		...routes,
 	});
 	const server = createServer(new GarminClient({ apiKey, fetch }), () => TODAY);
-	const client = new Client({ name: "test", version: "0" });
-	const [a, b] = InMemoryTransport.createLinkedPair();
-	await Promise.all([server.connect(a), client.connect(b)]);
+	const client = await connectRpcClient(server);
 	const call = async (name: string, args: Record<string, unknown> = {}) => {
 		const r = await client.callTool({ name, arguments: args });
 		const text = (r.content as { type: string; text: string }[])[0]?.text ?? "";

@@ -1,4 +1,59 @@
+import {
+	type CallToolResult,
+	InMemoryTransport,
+	type JSONRPCMessage,
+	type McpServer,
+	type Tool,
+} from "@modelcontextprotocol/server";
 import type { FetchFn } from "../src/core/token.js";
+
+/**
+ * A minimal MCP client over an in-memory pipe. SDK v2 ships the client in a
+ * separate package; the tests only need initialize, tools/list and tools/call,
+ * so they speak JSON-RPC directly instead of adding that dependency.
+ */
+export async function connectRpcClient(server: McpServer) {
+	const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+	const pending = new Map<number, (m: JSONRPCMessage) => void>();
+	clientSide.onmessage = (m) => {
+		if ("id" in m && typeof m.id === "number") pending.get(m.id)?.(m);
+	};
+	await server.connect(serverSide);
+	await clientSide.start();
+
+	let nextId = 0;
+	const request = async <T>(
+		method: string,
+		params?: Record<string, unknown>,
+	): Promise<T> => {
+		const id = ++nextId;
+		const reply = new Promise<JSONRPCMessage>((resolve) =>
+			pending.set(id, resolve),
+		);
+		await clientSide.send({ jsonrpc: "2.0", id, method, params });
+		const m = await reply;
+		pending.delete(id);
+		if ("error" in m) throw new Error(`${method} failed: ${m.error.message}`);
+		if (!("result" in m)) throw new Error(`${method}: no result`);
+		return m.result as T;
+	};
+
+	await request("initialize", {
+		protocolVersion: "2025-06-18",
+		capabilities: {},
+		clientInfo: { name: "test", version: "0" },
+	});
+	await clientSide.send({
+		jsonrpc: "2.0",
+		method: "notifications/initialized",
+	});
+
+	return {
+		listTools: () => request<{ tools: Tool[] }>("tools/list"),
+		callTool: (params: { name: string; arguments: Record<string, unknown> }) =>
+			request<CallToolResult>("tools/call", params),
+	};
+}
 
 export const TEST_KEY = "test-personal-api-key-0000";
 

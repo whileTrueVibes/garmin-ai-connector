@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import type { GarminClient } from "./core/client.js";
 import { localToday } from "./core/dates.js";
 import { registerTools } from "./tools.js";

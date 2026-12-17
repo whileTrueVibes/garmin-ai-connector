@@ -12,8 +12,8 @@ MCP server ที่ให้ AI (Claude, ChatGPT ฯลฯ) อ่านข้�
 
 ## Stack (ห้ามเปลี่ยนเอง ถ้าจะเปลี่ยนต้องถามก่อน)
 
-- Node.js ≥ 18 + TypeScript strict (`tsconfig.json`), ESM
-- MCP SDK (`@modelcontextprotocol/sdk` v1 อยู่ตอนนี้ จะย้ายไป v2 ใน task 003) + Zod ตรวจ input ของ tool
+- Node.js ≥ 20 + TypeScript strict (`tsconfig.json`), ESM
+- MCP SDK v2 (`@modelcontextprotocol/server`) + Zod ตรวจ input ของ tool
 - esbuild สร้าง `bundle/server/index.cjs`, `@anthropic-ai/mcpb` แพ็ก `.mcpb`
 - Biome (format + lint), Vitest (test)
 - Cloudflare Workers + Wrangler (เพิ่มใน spec 001 หลังผ่าน Spike)
