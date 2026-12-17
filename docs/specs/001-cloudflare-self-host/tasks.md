@@ -25,12 +25,13 @@
     8. วิธีทดสอบ Worker (plain Vitest หรือ `vitest-pool-workers`)
   - ผล: จดลง `docs/DECISIONS.md` (ADR-002 หัวข้อ "ผล Spike") **ถ้าข้อ 1 หรือ 3 ไม่ผ่าน ให้หยุดแล้วกลับมาถามเจ้าของ**
 
-- [ ] 003: ย้าย MCP SDK v1 → v2 (ใช้ร่วมกันทั้ง `.mcpb` และ Worker)  <!-- Risk: external-api -->
+- [x] 003: ย้าย MCP SDK v1 → v2 (ใช้ร่วมกันทั้ง `.mcpb` และ Worker)  <!-- Risk: external-api -->
   - ครอบ: AC-15
   - ไฟล์: `package.json`, `src/server.ts`, `src/tools.ts`, `src/stdio.ts`, `test/tools.test.ts`, `test/helpers.ts`
   - test ที่ต้องผ่าน: test เดิมทั้งหมดผ่านโดยไม่ลดเงื่อนไข, `npm run verify` ผ่าน (รวม `mcpb validate` และ `pack`)
   - ครอบเพิ่ม: AC-18
   - เสร็จเมื่อ: ติดตั้ง `.mcpb` ใหม่ใน Claude Desktop แล้ว `garmin_get_profile` ตอบได้บน **Windows** (เจ้าของกดติดตั้ง, L5) ส่วน **macOS** ให้เพื่อนที่ใช้ Mac ทดสอบในช่วง task 008 และถ้าไม่มี ให้จดเป็น "ยังไม่ได้ตรวจบน macOS"
+  - ผล: Windows ผ่าน (เจ้าของติดตั้ง `.mcpb` ใน Claude Desktop แล้วถามโปรไฟล์ได้, L5, 2026-12-17); macOS ยังไม่ได้ตรวจ รอ task 008
 
 - [ ] 004: Worker entry + เส้นทาง `/mcp` หลัง OAuth  <!-- Risk: auth, external-api -->
   - ครอบ: AC-01, AC-03, AC-10, AC-11, AC-13, AC-14, AC-19, AC-20
