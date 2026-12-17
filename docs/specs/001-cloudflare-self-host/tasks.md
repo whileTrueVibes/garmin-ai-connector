@@ -2,7 +2,7 @@
 
 ลำดับ: ฐาน → Spike → ย้าย SDK → Worker → login → test → deploy → คู่มือ
 
-- [ ] 001: ตั้งกติกาโปรเจกต์ (`AGENTS.md`)  <!-- Risk: none -->
+- [x] 001: ตั้งกติกาโปรเจกต์ (`AGENTS.md`)  <!-- Risk: none -->
   - ครอบ: (ฐานของทุก task)
   - ครอบเพิ่ม: AC-17
   - ไฟล์: `AGENTS.md`, `.gitignore` (เพิ่ม `.dev.vars*` ยกเว้น `.dev.vars.example`, `.wrangler/`), `.gitattributes` (`* text=auto eol=lf` เพื่อให้ไฟล์เป็น LF บนทุก OS)
