@@ -65,12 +65,13 @@
   - เสร็จเมื่อ: ไม่มีข้อค้างระดับสูง
   - ผล: ไม่มีข้อค้างระดับสูง (รายละเอียดและความเสี่ยงที่เจ้าของยอมรับอยู่ใน ADR-002 หัวข้อ "ผลทบทวน security"); `npm run verify` ผ่าน 86 test; test สแกนทุกประตู 7 method × 39 path พิสูจน์แล้วว่าแดงเมื่อเพิ่ม route เปล่า, test open redirect พิสูจน์แล้วว่าแดงเมื่อ redirect ตาม query (L4); เพิ่ม CSP `default-src 'none'` + `nosniff` และ log เหตุการณ์ login ที่ไม่มีความลับ; หน้า login บน `wrangler dev` ยังแสดงสไตล์ครบ ไม่มี console error (L5, 2026-12-17); `npm audit --omit=dev` 0, OSV 5/5 ไม่พบ, gitleaks ประวัติ git สะอาด (L4); ลบโฟลเดอร์ `spike/` แล้ว (เจ้าของยืนยัน 2026-12-17) gitleaks ในโฟลเดอร์ทำงานเหลือแค่ `.wrangler/state` ของ `wrangler dev` ซึ่ง git ignore อยู่
 
-- [ ] 007: Deploy server ของเจ้าของ + เชื่อม Claude และ ChatGPT  <!-- Risk: auth, external-api -->
+- [x] 007: Deploy server ของเจ้าของ + เชื่อม Claude และ ChatGPT  <!-- Risk: auth, external-api -->
   - ครอบ: AC-01, AC-04, AC-05, AC-06, AC-07, AC-11
   - **ต้องได้คำว่า "ยืนยัน" จากเจ้าของก่อน deploy** (เป็นงาน non-local)
   - เจ้าของทำเอง: login Cloudflare (`wrangler login`), ตั้ง secret, เพิ่ม connector ใน Claude และ ChatGPT
   - test ที่ต้องผ่าน: MCP Inspector กับ URL จริง, Claude เว็บและมือถือเรียก 12 tool ได้, ChatGPT เรียก `garmin_get_day` ได้, เปลี่ยน `SESSION_EPOCH` แล้ว Claude ต้อง login ใหม่
   - เสร็จเมื่อ: บันทึกผลและ CPU time จาก dashboard ลง `qa.md` (L5)
+  - ผล: deploy บน Workers Free ของเจ้าของแล้ว ผ่าน AC-01, AC-04, AC-05, AC-06, AC-07, AC-10, AC-11 และ AC-14 (L4/L5 ดู `qa.md`); แก้บั๊ก `http://` ได้ 500 ระหว่างทาง (เจ้าของอนุมัติ); CPU ของ `/mcp` เกิน 10 ms เป็นประจำ (P90 22.5 ms, สูงสุด 52 ms) แต่ยังไม่มี `exceededCpu` จึงแยกไปเป็นงาน 007b (เจ้าของอนุมัติ 2026-12-17)
 
 - [ ] 007b: ลด CPU ต่อ request ของ `/mcp` ให้อยู่ใต้เพดาน 10 ms ของ Workers Free  <!-- Risk: auth -->
   - ที่มา: task 007 วัดจริงได้ `/mcp` median 18 ms, สูงสุด 24 ms (ดู `qa.md` ข้อ 7 และ ADR-002 หัวข้อ "ผล deploy จริง") เจ้าของเลือกแก้ก่อน 008
