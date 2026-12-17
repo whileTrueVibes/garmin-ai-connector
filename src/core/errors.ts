@@ -26,14 +26,14 @@ export const KEY_PAGE_URL =
 
 export function missingKeyError(): GarminError {
 	return new GarminError(
-		`No Garmin Personal API key is configured. Create one at ${KEY_PAGE_URL} and enter it in the extension settings.`,
+		`No Garmin Personal API key is configured. Create one at ${KEY_PAGE_URL} and then enter it in the extension settings (Claude Desktop) or set it as the GARMIN_PERSONAL_API_KEY secret (self-hosted server).`,
 		"missing_key",
 	);
 }
 
 export function keyRejectedError(status: number): GarminError {
 	return new GarminError(
-		`Garmin rejected the Personal API key (HTTP ${status}). It may have expired or been deleted. Create a new key at ${KEY_PAGE_URL} and update the extension settings.`,
+		`Garmin rejected the Personal API key (HTTP ${status}). It may have expired or been deleted. Create a new key at ${KEY_PAGE_URL} and then update the extension settings (Claude Desktop) or the GARMIN_PERSONAL_API_KEY secret (self-hosted server).`,
 		"key_rejected",
 		status,
 	);

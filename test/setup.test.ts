@@ -29,7 +29,7 @@ function harness(
 	const output: string[] = [];
 	let deployed = 0;
 	const deps: SetupDeps = {
-		nodeVersion: overrides.nodeVersion ?? "22.11.0",
+		nodeVersion: overrides.nodeVersion ?? "22.12.0",
 		isTTY: overrides.isTTY ?? true,
 		out: (t) => output.push(t),
 		err: (t) => output.push(t),
@@ -145,11 +145,25 @@ describe("setup (not a TTY)", () => {
 });
 
 describe("setup (stops early)", () => {
-	it("stops on Node.js older than 20 without calling wrangler", async () => {
-		const h = harness({ nodeVersion: "18.19.0" });
-		expect(await setup(h.deps)).not.toBe(0);
-		expect(h.calls).toHaveLength(0);
-	});
+	// wrangler 4.x needs Node.js >= 22.12 (its package.json engines).
+	it.each(["18.19.0", "20.18.0", "22.11.0"])(
+		"stops on Node.js %s (older than 22.12) without calling wrangler",
+		async (nodeVersion) => {
+			const h = harness({ nodeVersion });
+			expect(await setup(h.deps)).not.toBe(0);
+			expect(h.calls).toHaveLength(0);
+			expect(h.text()).toContain("22.12");
+		},
+	);
+
+	it.each(["22.12.0", "24.1.0"])(
+		"accepts Node.js %s and goes on to check the Cloudflare login",
+		async (nodeVersion) => {
+			const h = harness({ nodeVersion });
+			await setup(h.deps);
+			expect(h.calls[0]?.args[0]).toBe("whoami");
+		},
+	);
 
 	it("stops when not logged in to Cloudflare, sets no secret", async () => {
 		const h = harness({

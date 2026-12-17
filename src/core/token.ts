@@ -68,7 +68,7 @@ export class TokenManager {
 			});
 		} catch {
 			throw new GarminError(
-				"Could not reach Garmin to sign in. Check your internet connection.",
+				"Could not reach Garmin to sign in. Try again in a few minutes; if it keeps failing, check the network connection.",
 				"network",
 			);
 		}

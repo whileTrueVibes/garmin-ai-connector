@@ -144,6 +144,15 @@ describe("tools", () => {
 		expect(r.text).toMatch(/No Garmin Personal API key/);
 	});
 
+	it("AC-03: the missing-key message says where to set the key for .mcpb and self-host", async () => {
+		const { call } = await connect({}, "");
+		const r = await call("garmin_get_profile");
+		expect(r.text).toMatch(/extension settings \(Claude Desktop\)/);
+		expect(r.text).toMatch(
+			/GARMIN_PERSONAL_API_KEY secret \(self-hosted server\)/,
+		);
+	});
+
 	it("reports no data when Garmin returns nothing", async () => {
 		const { call } = await connect({
 			"/userprofile-service/userprofile/settings": () =>
