@@ -396,6 +396,63 @@ describe("malformed sign-in form", () => {
 	});
 });
 
+describe("security headers on HTML pages", () => {
+	it("sign-in, setup and error pages block scripts, framing and MIME sniffing", async () => {
+		const worker = createWorker({ fetch: fakeGarmin });
+		const env = makeEnv();
+		const flow = await startFlow(worker, env);
+		const pages = [
+			(await openPage(worker, env, flow)).res,
+			await send(
+				worker,
+				makeEnv({ OWNER_PASSWORD: undefined }),
+				new Request(flow.authorizeUrl),
+			),
+			await send(worker, env, new Request(`${ORIGIN}/authorize`)),
+		];
+		for (const res of pages) {
+			const csp = res.headers.get("Content-Security-Policy") ?? "";
+			expect(csp).toContain("default-src 'none'");
+			expect(csp).toContain("base-uri 'none'");
+			expect(csp).toContain("frame-ancestors 'none'");
+			// form-action would block the redirect back to the AI app after sign-in.
+			expect(csp).not.toContain("form-action");
+			expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+			expect(res.headers.get("Cache-Control")).toBe("no-store");
+		}
+	});
+});
+
+describe("open redirect: only registered redirect URIs", () => {
+	const EVIL = "https://evil.example/steal";
+
+	it("an unregistered redirect_uri → 400 page, never a redirect there, and POST gets no code", async () => {
+		const worker = createWorker({ fetch: fakeGarmin });
+		const env = makeEnv();
+		const flow = await startFlow(worker, env);
+		const url = new URL(flow.authorizeUrl);
+		url.searchParams.set("redirect_uri", EVIL);
+		const evilFlow = { ...flow, authorizeUrl: url.toString() };
+
+		const get = await send(worker, env, new Request(evilFlow.authorizeUrl));
+		expect(get.status).toBe(400);
+		expect(get.headers.get("Location")).toBeNull();
+		expect(await get.text()).not.toContain('name="password"');
+
+		const res = await send(
+			worker,
+			env,
+			post(
+				evilFlow,
+				{ handle: "x", password: PASSWORD, decision: "approve" },
+				{ ip: newIp() },
+			),
+		);
+		expect(res.headers.get("Location") ?? "").not.toContain("evil.example");
+		expectNoCode(res);
+	});
+});
+
 describe("XSS: client-supplied names are escaped", () => {
 	it("a clientName with <script> is rendered as text", async () => {
 		const worker = createWorker({ fetch: fakeGarmin });
@@ -405,6 +462,44 @@ describe("XSS: client-supplied names are escaped", () => {
 		expect(page.res.status).toBe(200);
 		expect(page.html).not.toContain("<script>");
 		expect(page.html).toContain("&#60;script&#62;");
+	});
+});
+
+describe("sign-in events are logged (ASVS 16.3.1)", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("wrong password, rate limited and approved each log one event, without the IP", async () => {
+		const events: unknown[] = [];
+		for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+			vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+				for (const a of args) {
+					if (typeof a === "string" && a.includes('"auth.sign_in"'))
+						events.push(JSON.parse(a));
+				}
+			});
+		}
+		const worker = createWorker({ fetch: fakeGarmin });
+		const env = makeEnv();
+		const flow = await startFlow(worker, env);
+		const page = await openPage(worker, env, flow);
+		const ip = newIp();
+		for (let i = 0; i < 5; i++) {
+			await signIn(worker, env, flow, page, `wrong-${i}`, ip);
+		}
+		await signIn(worker, env, flow, page, PASSWORD, ip);
+		await signIn(worker, env, flow, page, PASSWORD, newIp());
+
+		expect(events).toEqual([
+			...Array.from({ length: 5 }, () => ({
+				event: "auth.sign_in",
+				outcome: "wrong_password",
+			})),
+			{ event: "auth.sign_in", outcome: "rate_limited" },
+			{ event: "auth.sign_in", outcome: "approved" },
+		]);
+		expect(JSON.stringify(events)).not.toContain(ip);
 	});
 });
 

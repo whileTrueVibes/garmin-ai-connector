@@ -70,7 +70,12 @@ function html(
 	const headers = new Headers(extra);
 	headers.set("Content-Type", "text/html; charset=utf-8");
 	headers.set("Cache-Control", "no-store");
-	headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+	// No scripts at all; no form-action, which would block the redirect back to the AI app.
+	headers.set(
+		"Content-Security-Policy",
+		"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+	);
+	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("X-Frame-Options", "DENY");
 	headers.set("Referrer-Policy", "no-referrer");
 	return new Response(
@@ -131,6 +136,13 @@ function errorPage(status: number, message: string): Response {
 	);
 }
 
+/** One JSON line per password attempt, for Workers logs. Never the password, IP or any token. */
+function logSignIn(outcome: "wrong_password" | "rate_limited" | "approved") {
+	const line = JSON.stringify({ event: "auth.sign_in", outcome });
+	if (outcome === "approved") console.log(line);
+	else console.warn(line);
+}
+
 const WRONG_PASSWORD =
 	'รหัสผ่านไม่ถูกต้อง <span class="en">Incorrect password</span>';
 
@@ -178,6 +190,7 @@ async function handleLogin(
 	// Count every attempt before looking at the password, so a blocked IP learns nothing (AC-09).
 	const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
 	if (!(await limiter.limit({ key: ip })).success) {
+		logSignIn("rate_limited");
 		const res = errorPage(
 			429,
 			"ลองหลายครั้งเกินไป รอ 1 นาทีแล้วลองใหม่ / Too many attempts. Wait a minute and try again.",
@@ -187,6 +200,7 @@ async function handleLogin(
 	}
 
 	if (!(await passwordMatches(form.data.password ?? "", password))) {
+		logSignIn("wrong_password");
 		// The handle is not consumed, so the same page can try again.
 		const details = await oauth.describeConsent(
 			await oauth.parseAuthRequest(request),
@@ -204,6 +218,7 @@ async function handleLogin(
 		scope: approved.request.scope,
 		props: { epoch },
 	});
+	logSignIn("approved");
 	approved.headers.set("Location", redirectTo);
 	return new Response(null, { status: 302, headers: approved.headers });
 }

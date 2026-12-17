@@ -58,11 +58,12 @@
   - เสร็จเมื่อ: test ผ่าน, login ผ่านเบราว์เซอร์บน `wrangler dev` ได้ และ MCP Inspector เรียก `garmin_get_profile` ได้ด้วย key จริงของเจ้าของ (ย้ายมาจาก 004) พร้อมยืนยันว่าอ่าน time zone จากโปรไฟล์ได้ (AC-19)
   - ผล: `npm run verify` ผ่าน, test หน้า login 17 ตัว + test `fetch` แบบ Workers 2 ตัว + test รูปแบบโปรไฟล์จริง 1 ตัว (L4); `wrangler dev` ด้วยค่าทดสอบ: รหัสผิด/ถูก/ครั้งที่ 6 = 200/302/429 และหน้า 375/1440 px ไม่มี console error (L4); เจ้าของ login ผ่าน MCP Inspector 2.18.0 ด้วย key จริง เห็น tool 12 ตัว เรียก `garmin_get_profile` และ `garmin_get_daily_summaries` ได้ โปรไฟล์มี `timeZone` ชั้นบนสุด (L5, 2026-12-17); ระหว่างทดสอบเจอและแก้บั๊ก `fetch` "Illegal invocation" ใน `src/core/` (ดู ADR-002)
 
-- [ ] 006: ทบทวน security ของ Worker  <!-- Risk: auth, pii -->
+- [x] 006: ทบทวน security ของ Worker  <!-- Risk: auth, pii -->
   - ครอบ: AC-10, AC-12 และ "สิ่งที่ต้องไม่เกิดขึ้น" ทั้งหมดใน spec
   - ทำ: รัน `tstack-security` โหมด build/review แบบ ASVS L2 กับส่วน auth, `npm audit`, OSV และ gitleaks (ถ้ามี) แล้วแก้สิ่งที่พบ
   - test ที่ต้องผ่าน: test สแกนทุกประตู (ไล่ทุก path ที่ไม่ใช่ public ต้องได้ 401) โดยพิสูจน์ก่อนว่า test ล้มจริงเมื่อเพิ่ม route เปล่า
   - เสร็จเมื่อ: ไม่มีข้อค้างระดับสูง
+  - ผล: ไม่มีข้อค้างระดับสูง (รายละเอียดและความเสี่ยงที่เจ้าของยอมรับอยู่ใน ADR-002 หัวข้อ "ผลทบทวน security"); `npm run verify` ผ่าน 86 test; test สแกนทุกประตู 7 method × 39 path พิสูจน์แล้วว่าแดงเมื่อเพิ่ม route เปล่า, test open redirect พิสูจน์แล้วว่าแดงเมื่อ redirect ตาม query (L4); เพิ่ม CSP `default-src 'none'` + `nosniff` และ log เหตุการณ์ login ที่ไม่มีความลับ; หน้า login บน `wrangler dev` ยังแสดงสไตล์ครบ ไม่มี console error (L5, 2026-12-17); `npm audit --omit=dev` 0, OSV 5/5 ไม่พบ, gitleaks ประวัติ git สะอาด (L4); ยังไม่ได้ลบโฟลเดอร์ `spike/` (รอเจ้าของยืนยัน)
 
 - [ ] 007: Deploy server ของเจ้าของ + เชื่อม Claude และ ChatGPT  <!-- Risk: auth, external-api -->
   - ครอบ: AC-01, AC-04, AC-05, AC-06, AC-07, AC-11

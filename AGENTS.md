@@ -78,15 +78,15 @@ MCP server ที่ให้ AI (Claude, ChatGPT ฯลฯ) อ่านข้�
 
 ### ความปลอดภัย
 
-| กติกา                                                                                                                             | บังคับด้วยอะไร                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| ห้าม log, print หรือส่งกลับใน error: Garmin API key, access token, `OWNER_PASSWORD`, token ของ OAuth และข้อมูลสุขภาพ                    | test ตรวจ `console` (task 005) และ `/tstack-sdlc review`     |
-| ความลับอยู่ใน Worker secret หรือ `.dev.vars` / ช่อง sensitive ของ `.mcpb` เท่านั้น ห้าม commit และห้ามวางใน chat                           | `.gitignore` และ gitleaks (รันด้วยมือก่อน commit, ยังไม่อยู่ใน hook) |
-| ทุก path ของ Worker ต้องผ่าน OAuth ก่อน ยกเว้น path สาธารณะของขั้นตอน OAuth เอง (`/.well-known/*`, `/authorize`, `/token`, `/register`) | test สแกนทุกประตู (task 006)                                   |
-| input ของทุก tool ผ่าน Zod schema ก่อนใช้                                                                                            | schema ใน `src/tools.ts` และ test                            |
-| เรียก Garmin ได้เฉพาะ endpoint อ่านอย่างเดียวที่กำหนดไว้ใน `src/core/client.ts` ห้าม fetch URL ที่ผู้ใช้หรือ AI กำหนดเอง                        | `/tstack-sdlc review`                                        |
-| ข้อความ error ที่ส่งกลับต้องไม่มีรายละเอียดภายใน (stack trace, key, response ดิบของ Garmin)                                                | test ของ tool และ `/tstack-sdlc review`                      |
-| หน้า login ต้องมี rate limit และข้อความผิดแบบกลางๆ                                                                                    | test ใน task 005                                             |
+| กติกา                                                                                                                             | บังคับด้วยอะไร                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ห้าม log, print หรือส่งกลับใน error: Garmin API key, access token, `OWNER_PASSWORD`, token ของ OAuth และข้อมูลสุขภาพ                    | test ตรวจ `console` (task 005, รวม log เหตุการณ์ login จาก task 006) และ `/tstack-sdlc review` |
+| ความลับอยู่ใน Worker secret หรือ `.dev.vars` / ช่อง sensitive ของ `.mcpb` เท่านั้น ห้าม commit และห้ามวางใน chat                           | `.gitignore` และ gitleaks (รันด้วยมือก่อน commit, ยังไม่อยู่ใน hook)                                 |
+| ทุก path ของ Worker ต้องผ่าน OAuth ก่อน ยกเว้น path สาธารณะของขั้นตอน OAuth เอง (`/.well-known/*`, `/authorize`, `/token`, `/register`) | `test/worker/gates.test.ts` (สแกนทุก path × method)                                           |
+| input ของทุก tool ผ่าน Zod schema ก่อนใช้                                                                                            | schema ใน `src/tools.ts` และ test                                                            |
+| เรียก Garmin ได้เฉพาะ endpoint อ่านอย่างเดียวที่กำหนดไว้ใน `src/core/client.ts` ห้าม fetch URL ที่ผู้ใช้หรือ AI กำหนดเอง                        | `/tstack-sdlc review`                                                                        |
+| ข้อความ error ที่ส่งกลับต้องไม่มีรายละเอียดภายใน (stack trace, key, response ดิบของ Garmin)                                                | test ของ tool และ `/tstack-sdlc review`                                                      |
+| หน้า login ต้องมี rate limit และข้อความผิดแบบกลางๆ                                                                                    | test ใน task 005                                                                             |
 
 ### การแก้บั๊ก
 
