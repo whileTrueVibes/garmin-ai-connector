@@ -2,7 +2,7 @@
 
 ## ADR-002: Self-host บน Cloudflare — Worker ตัวเดียวใน repo เดิม, login ด้วยรหัสผ่านเจ้าของ
 
-- **สถานะ:** Proposed (รออนุมัติพร้อม `docs/specs/001-cloudflare-self-host/plan.md`)
+- **สถานะ:** Accepted (เจ้าของอนุมัติแผน 2026-12-17 และอนุมัติการปรับตามผล Spike 002 วันเดียวกัน)
 - **วันที่:** 2026-12-17
 - **ผู้ตัดสินใจ:** เจ้าของโปรเจกต์
 
@@ -55,7 +55,7 @@
 | 7   | ปุ่ม Deploy to Cloudflare ถาม secret ได้ไหม                     | **ได้บางส่วน**: clone repo ไปบัญชี GitHub/GitLab ของผู้ใช้, สร้าง KV ให้เอง, secret อ่านจาก `.dev.vars.example` แต่เอกสารไม่ได้บอกชัดว่าถามค่าระหว่าง setup และ **ไม่ได้ให้แก้ `vars`**                                                           | L2: เอกสาร developers.cloudflare.com/workers/platform/deploy-buttons  |
 | 8   | ทดสอบ Worker ด้วยอะไร                                         | Cloudflare แนะนำ **`@cloudflare/vitest-plugin`** (รัน test ใน workerd + Miniflare KV, import `cloudflare:workers` ได้) แทน `vitest-pool-workers` ตัวเก่า; ต้องขออนุมัติ dependency ใน task 004                                       | L2: เอกสาร testing/vitest-integration                                 |
 
-**สิ่งที่เจอเพิ่มและผลต่อแผน (รออนุมัติจากเจ้าของ):**
+**สิ่งที่เจอเพิ่มและผลต่อแผน (เจ้าของอนุมัติแล้ว 2026-12-17):**
 
 - **ตัด `agents` และ `hono` ออกจากแผน**: SDK v2 มี `createMcpHandler` สำหรับ Workers ในตัว และหน้า login ใช้ template string + escape ได้ เหลือ dependency ใหม่แค่ `@modelcontextprotocol/server`, `@cloudflare/workers-oauth-provider`, `wrangler` (dev) และ `@cloudflare/vitest-plugin` (dev)
 - **`OAuthProvider` ต้องรู้ URL สาธารณะของ server ตั้งแต่ตอนสร้าง** (`resourceMetadata.resource`) แต่ละคนมี URL ต่างกัน และปุ่ม Deploy ไม่ให้แก้ `vars` → task 004 ควรสร้าง provider ตอน request แรก จาก origin ของ request หลังตรวจ hostname กับรายการที่อนุญาต (`*.workers.dev` หรือ var `ALLOWED_HOSTNAME`) แทนการให้ผู้ใช้กรอก URL

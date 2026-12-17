@@ -15,7 +15,8 @@ AI (Claude/ChatGPT) ──OAuth token──▶ Worker /mcp ──Personal API ke
 ```
 
 - Worker เป็นตัวเดียว ใช้ `OAuthProvider` ของ `@cloudflare/workers-oauth-provider` ห่อทั้งระบบ:
-  - `/mcp` ส่งต่อให้ `createMcpHandler` ของ `agents` เมื่อ token ถูกต้อง
+  - `/mcp` ส่งต่อให้ `createMcpHandler` ของ `@modelcontextprotocol/server` (SDK v2) เมื่อ token ถูกต้อง
+  - สร้าง `OAuthProvider` ตอน request แรกของ isolate จาก origin ของ request หลังตรวจ hostname กับรายการที่อนุญาต (`*.workers.dev` หรือ var `ALLOWED_HOSTNAME`) เพราะ library ต้องรู้ URL สาธารณะตั้งแต่ตอนสร้าง และปุ่ม Deploy ไม่ให้ผู้ใช้กรอก `vars` (ผล Spike 002)
   - หน้าอื่นๆ ส่งให้ตัวจัดการหน้า login ที่เราเขียนเอง
 
 ## เวอร์ชันเล็กที่สุดที่ตอบ spec
@@ -63,7 +64,7 @@ Worker 1 ตัว, ไฟล์ใหม่ราว 3 ไฟล์ (`src/worke
 
 ## หน้าจอ
 
-หน้าเดียวคือ `/authorize` เป็น HTML ธรรมดาที่ render ด้วย `hono/html` (escape อัตโนมัติ) และไม่มี JavaScript ฝั่ง client
+หน้าเดียวคือ `/authorize` เป็น HTML ธรรมดาที่สร้างจาก template string และ escape ทุกค่าที่มาจาก client ด้วยฟังก์ชัน `escape` ตามตัวอย่างในเอกสารของ library (ไม่ใช้ `hono`) และไม่มี JavaScript ฝั่ง client
 
 - **ไม่ทำ `DESIGN.md`** เพราะเป็นหน้าระบบหน้าเดียว ใช้ CSS inline ไม่เกิน 30 บรรทัด จดเหตุผลไว้ใน ADR-002
 - **ข้อความ (ภาษาไทยและอังกฤษ):**
@@ -84,7 +85,7 @@ Risk tags: `auth`, `pii`, `external-api` → ใช้ ASVS L2 สำหรั�
 | Rate limit ของ Cloudflare นับแยกตาม location   | ยอมรับได้: รหัส ≥ 16 ตัวอักษรทำให้เดาไม่ได้จริงแม้นับแยก จะจดเป็นข้อจำกัดใน ADR-002                                                                                                                            |
 | CSRF บนหน้า login                              | ใช้ `beginConsent` / `approveConsent` ของ library (handle ผูกกับ request) แบบเดียวกับตัวอย่างใน docs ของ Cloudflare                                                                                     |
 | Open redirect                                 | ใช้ redirect URI ที่ library ตรวจกับที่ลงทะเบียนไว้เท่านั้น ไม่รับ URL จาก form                                                                                                                               |
-| XSS ผ่าน `clientName` จาก DCR                  | render ด้วย `hono/html` ที่ escape ทุกค่า                                                                                                                                                             |
+| XSS ผ่าน `clientName` จาก DCR                  | escape ทุกค่าจาก client ก่อนใส่ HTML + test ที่ส่ง `<script>` แล้วตรวจว่าถูก escape (ผ่านใน Spike)                                                                                                          |
 | token หลุด                                     | access token 1 ชม., refresh 30 วัน และปุ่มตัดทุกการเชื่อมต่อด้วย `SESSION_EPOCH` (AC-11)                                                                                                                  |
 | ความลับหรือข้อมูลสุขภาพหลุดใน log                   | ไม่เรียก `console.*` กับ request body หรือ response ของ tool มี test ที่ดัก `console` ระหว่างรัน tool แล้วตรวจว่าไม่มี key หรือ token ปรากฏ (AC-12)                                                             |
 | Prompt injection จากข้อมูล Garmin (เช่นชื่อกิจกรรม) | tool อ่านอย่างเดียว ไม่มี tool ที่เขียน จึงไม่มีผลข้างเคียง ข้อนี้มีอยู่แล้วใน `.mcpb`                                                                                                                               |
@@ -95,7 +96,7 @@ Risk tags: `auth`, `pii`, `external-api` → ใช้ ASVS L2 สำหรั�
 - **Unit (Vitest, เดิม):** test เดิมใน `test/*.test.ts` ต้องผ่านทั้งหมดหลังย้ายไป SDK v2 ห้ามลดเงื่อนไข
 - **Integration (Worker):**
   - เรียก handler ของ Worker ตรงๆ ใน Vitest ด้วย env และ KV จำลอง ครอบคลุม auth gate ทุกกรณีใน AC-10 และ AC-11, หน้า login (รหัสถูก, ผิด, ไม่ได้ตั้ง, สั้นเกิน) และ rate limit (AC-09 ด้วย binding จำลอง)
-  - เครื่องมือ (plain Vitest + mock หรือ `@cloudflare/vitest-pool-workers`) ตัดสินใน Spike 002
+  - เครื่องมือ: `@cloudflare/vitest-plugin` (รัน test ใน workerd + KV จำลองของ Miniflare) ตามผล Spike 002 ขออนุมัติพร้อมผล OSV ตอนเริ่ม task 004
 - **E2E แบบคนทำ (L5):** deploy จริง → MCP Inspector → Claude เว็บ → Claude มือถือ → ChatGPT เว็บ บันทึกผลพร้อม screenshot ลง `qa.md`
 - **ไม่ทำ:** load test (ใช้คนเดียว) และ mutation test
 
@@ -116,13 +117,14 @@ Risk tags: `auth`, `pii`, `external-api` → ใช้ ASVS L2 สำหรั�
 
 ## Dependency ใหม่ (ขออนุมัติพร้อมแผนนี้)
 
-| แพ็กเกจ                               | ทำไม                                                               | แทนอะไร                              |
-| ------------------------------------ | ------------------------------------------------------------------ | ------------------------------------ |
-| `@modelcontextprotocol/server`       | `createMcpHandler` รับเฉพาะ SDK v2                                  | แทน `@modelcontextprotocol/sdk` (v1) |
-| `agents`                             | `createMcpHandler` (Streamable HTTP แบบ stateless บน Worker)       | –                                    |
-| `@cloudflare/workers-oauth-provider` | ทำ OAuth 2.1 server (DCR, CIMD, PKCE, token) แทนการเขียน crypto เอง | –                                    |
-| `hono` (ถ้า `agents` ไม่ได้พามาด้วย)     | `hono/html` สำหรับ escape HTML ในหน้า login                          | –                                    |
-| `wrangler` (dev)                     | รัน local และ deploy                                                | –                                    |
+| แพ็กเกจ                                     | ทำไม                                                                   | แทนอะไร                              |
+| ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------ |
+| `@modelcontextprotocol/server` 2.5.0       | SDK v2 มี `createMcpHandler` สำหรับ Workers และ stdio สำหรับ `.mcpb` ในตัว | แทน `@modelcontextprotocol/sdk` (v1) |
+| `@cloudflare/workers-oauth-provider` 1.4.2 | ทำ OAuth 2.1 server (DCR, CIMD, PKCE, token) แทนการเขียน crypto เอง     | –                                    |
+| `wrangler` 4.172.1 (dev)                   | รัน local และ deploy                                                    | –                                    |
+| `@cloudflare/vitest-plugin` (dev)          | test Worker ใน workerd (ขออนุมัติเวอร์ชันใน task 004)                       | –                                    |
+
+ตัด `agents` และ `hono` ออกตามผล Spike 002 (เจ้าของอนุมัติ 2026-12-17)
 
 ทุกตัวเลือกเวอร์ชันที่ปล่อยมาแล้วอย่างน้อย 7 วัน และตรวจด้วย OSV ก่อนติดตั้ง
 
